@@ -13,7 +13,14 @@
 3. Your AI picks one gift, writes a personal letter and explains the choice. It can [fill out the workshop](https://themajunjian.github.io/astra-santa/?studio=1) itself or make a file.
 4. Open the private link or [import the file](https://themajunjian.github.io/astra-santa/?import=1) without reading it first. Unwrap the box, read the letter and try the gift guide.
 
-Want to see it first? [Unwrap parcel 000001](https://themajunjian.github.io/astra-santa/?story=1). You can also pick **Try a gift from Astra’s collection** with chat delivery selected. This matches your budget, wish and optional note to one of 28 original illustrated gifts locally. It doesn't call a model.
+## Try a fictional example
+
+June used to whistle to her sister through the wall. Astra gave her two carved robins. One sings when she turns the key. June decides when the other one answers.
+
+- [Read the three illustrated postcards](https://themajunjian.github.io/astra-santa/postcards/) or [unwrap a sample on itch.io](https://astranorthpole.itch.io/astras-christmas-gift).
+- [Make a prompt on Hugging Face](https://huggingface.co/spaces/AstraNorthPole/astra-santa). Give the same clue to two assistants in separate chats and see which detail each picks up on. The Space runs in your browser and doesn’t call a model.
+
+On the main site, choose chat delivery and **Try a gift from Astra’s collection** to match your budget, wish and optional note to one of 28 illustrated gifts locally.
 
 ## A letter in your language
 
