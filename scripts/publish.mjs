@@ -20,17 +20,22 @@ function tree(path) {
   return git(['mktree','-z'],items.join('\0') + '\0')
 }
 
+// Source and Pages live in different repositories. Never guess a destination.
+const remote = 'pages'
+if (!git(['remote']).split(/\s+/).includes(remote)) {
+  throw Error('Missing "pages" remote. See Publishing in README.md before deploying.')
+}
 const branch = 'refs/heads/gh-pages'
 const id = git(['rev-parse','--short','HEAD'])
 const root = tree('dist')
-const parent = git(['ls-remote','--heads','origin',branch]).split(/\s/)[0]
+const parent = git(['ls-remote','--heads',remote,branch]).split(/\s/)[0]
 if (parent) {
-  git(['fetch','--quiet','origin',branch])
+  git(['fetch','--quiet',remote,branch])
   if (git(['rev-parse',parent+'^{tree}']) === root) {
     console.log('The published tree is already current.')
     process.exit(0)
   }
 }
 const commit = git(['commit-tree',root,...(parent ? ['-p',parent] : []),'-m','Publish Astra’s Christmas Gift from '+id])
-git(['push','origin',commit+':'+branch])
+git(['push',remote,commit+':'+branch])
 console.log('Published branch at ' + commit)

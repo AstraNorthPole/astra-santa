@@ -41,6 +41,8 @@ Actual availability depends on the player’s tools. Sending may require an appr
 
 ## Development
 
+Development takes place in [AstraNorthPole/astra-santa](https://github.com/AstraNorthPole/astra-santa). Please open issues and pull requests there. Use fictional gifts in bug reports and tests to keep players’ letters private.
+
 Use Node.js 22.14+ and npm. The client is React and TypeScript with Vite.
 
 ```sh
@@ -59,6 +61,24 @@ On Windows the tests default to installed Chrome. Set `PW_CHANNEL=chromium` to u
 
 ## Publishing
 
-`npm run deploy` builds and pushes only the contents of `dist/` to the `gh-pages` branch of `origin` using a fast-forward update. Configure GitHub Pages once to serve that branch from its root. If you fork the site, adjust the public address in [the language module](src/lang.ts), [page metadata](index.html) and [assistant resources](public/for-ai/).
+Push source changes to `origin/main` in the organization repository. The [live site](https://themajunjian.github.io/astra-santa/) stays on [TheMaJunjian/astra-santa](https://github.com/TheMaJunjian/astra-santa) so existing gift links and browser mailboxes keep working.
+
+Only the site maintainer needs the deployment remote. In a fresh clone, configure it once and verify the destination before deploying.
+
+```sh
+git remote add pages https://github.com/TheMaJunjian/astra-santa.git
+git remote -v
+npm run deploy
+```
+
+The deploy script builds the app and publishes the contents of `dist/` to `pages/gh-pages` with a fast-forward push. It stops if the `pages` remote is missing or the build is already live. GitHub Pages serves that branch from its root.
+
+For a separate deployment, point `pages` at your own publishing repository. Update the site URL in [the language module](src/lang.ts), [page metadata](index.html), [assistant guide](public/for-ai/), [llms.txt](public/llms.txt) and this README.
 
 Interface translations are in [src/copy](src/copy), the four letter collections in [src/letters](src/letters), and the player-to-AI invitations in [src/prompt.ts](src/prompt.ts). The [art direction and generation prompts](docs/art-direction.md) describe the illustrations. Bundled font licenses accompany the [fonts](public/fonts).
+
+## License
+
+The project’s original program code is available under the [MIT License](LICENSE), copyright © 2026 TheMaJunjian. This covers the application and playback code, stylesheets, build scripts and tests.
+
+The MIT grant excludes illustrations and other artwork, letter and story text, music compositions and audio assets. This includes the artwork in `public/art/`, the letters in `src/letters/` and the musical score encoded in `src/music.ts`. Please obtain permission from the relevant rights holders before reusing those materials. Third-party code, fonts and other third-party materials remain under their respective licenses.
