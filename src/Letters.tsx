@@ -1,12 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Archive, ArrowRight, Award, BookOpen, Check, ChevronRight, Download, Expand, Feather, Gift as GiftIcon, Heart, Mail as Envelope, MailOpen, MailPlus, Share2, Sparkles, Trash2 } from 'lucide-react'
 import { makeEmail } from './email'
-import { htmlLang, translator, useLocale } from './lang'
+import { htmlLang, translator, useLocale, type Lang } from './lang'
 import type { Snapshot } from './mailbox'
 import { asJpeg, giftPicture, postcard, saveBlob, wrappedPicture } from './pictures'
 import { Divider, Insignia, Star, Starlight } from './Scene'
 import { downloadGift } from './Studio'
 import { mailYear, money, shortDate, type Mail } from './types'
+
+function wrappedTitle(mail: Mail, lang: Lang) {
+  const t = translator(lang)
+  if (mail.source === 'first') return t('firstParcel')
+  if (mail.recipient === translator(mail.language)('friend')) return t('personalParcel')
+  return t('parcel', mail.recipient)
+}
 
 export function Inbox({ data, pick, remove, write, bring }: {
   data: Snapshot; pick: (m: Mail) => void; remove: (m: Mail) => void; write: () => void; bring: () => void
@@ -31,7 +38,7 @@ export function Inbox({ data, pick, remove, write, bring }: {
             <span className={'mail-symbol' + (m.opened ? ' opened' : '')}>{m.opened ? <MailOpen/> : <Envelope/>}</span>
             <span>
               <small>{shortDate(m.date, lang)} · Nº {m.serial}</small>
-              <strong>{m.opened ? m.title : t('parcel', m.recipient)}</strong>
+              <strong>{m.opened ? m.title : wrappedTitle(m, lang)}</strong>
               <small>{t('from', m.sender)}{!m.opened && <b>{t('unread')}</b>}{awarded && <Award/>}</small>
             </span>
             <ChevronRight/>
@@ -56,7 +63,7 @@ export function Wrapped({ mail, open, later, opening, shared }: {
   return <section className={'parcel' + (opening ? ' unwrapping' : '')}>
     <header>
       <p className="post-label"><Star/> {first ? t('storyIntro') : t('newGift')} <Star/></p>
-      <h2 id="screen-title">{t('parcel',mail.recipient)}</h2>
+      <h2 id="screen-title">{wrappedTitle(mail, lang)}</h2>
       <p className="parcel-id">{t('from', mail.sender)} · {shared ? shortDate(mail.date, lang) : 'Nº ' + mail.serial}</p>
     </header>
     <button className="box-photo" onClick={open} tabIndex={-1} disabled={opening} aria-label={t('wrap')}>

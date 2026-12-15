@@ -99,7 +99,8 @@ input[disabled]{opacity:.45}
 .note-field textarea{margin-top:7px;padding-bottom:22px}
 .note-field span{color:#7d705d;font-size:12px;position:absolute;right:16px;bottom:7px;line-height:1}
 .prompt-text{font-size:14px;color:#4a4650;line-height:1.62;scrollbar-width:thin;scrollbar-color:#bd9772 transparent;overflow-wrap:anywhere}
-.steps{padding:0;margin:23px 0 0;list-style:none;counter-reset:steps}
+.prompt .text-btn{margin-top:3px}
+.steps{padding:0;margin:10px 0 0;list-style:none;counter-reset:steps}
 .steps li{counter-increment:steps;position:relative;padding-left:40px;margin-top:15px}
 .steps li:before{
   content:counter(steps);position:absolute;left:0;top:0;display:grid;place-items:center;
@@ -260,12 +261,6 @@ input[disabled]{opacity:.45}
 :where(html:lang(ja),html:lang(zh)) .overlay .read h2{font-size:26px;line-height:1.4}
 :where(html:lang(ja),html:lang(zh)) .letter-body,:where(html:lang(ja),html:lang(zh)) .manual{letter-spacing:.02em}
 :where(html:lang(ja),html:lang(zh)) .pad p{line-height:1.7}
-@media(min-aspect-ratio: 1.45) and (max-aspect-ratio: 1.73){
-  .landscape img{object-position:20% 42%}
-}
-@media(min-width: 960px) and (max-aspect-ratio: 1.45){
-  .shade{background:linear-gradient(90deg,#06163099 7%,#0717317d 39%,transparent 61%),linear-gradient(#0011297a,transparent 18%,transparent 80%,#00152e72)}
-}
 @media(max-width:850px){
   .overlay.is-read{width:calc(100vw - 36px)}
   .read article{padding-inline:30px}

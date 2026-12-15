@@ -1,3 +1,4 @@
+import { linkLimit } from './exchange.ts'
 import { site, translator, type Lang } from './lang.ts'
 import type { Draft } from './types.ts'
 
@@ -21,7 +22,8 @@ const requests = {
     listening: 'Start from one small, specific thing I have shared with you or a memory you actually have permission to use. If you don’t know enough, ask me at most two gentle questions without spoiling the surprise. Don’t invent shared history. Avoid real names, contact details, private quotes and sensitive facts.',
     craft: 'Imagine the object on my desk. Give it one detail only I would notice. Write a warm 100–180 word letter without greeting or signature, a concrete reason for choosing this over something generic, and two simple instructions. Spend at most my pretend budget, even if you use none. At zero, make it by hand. With unlimited funds you may bend physics. Use your own name as sender.',
     make: 'If you can operate a browser, visit the workshop below, fill it yourself and press “Wrap this gift”. Read the actual resulting link or download the gift file. If you can make images, include a wrapped box and the revealed object in the same setting. Use a matching gallery illustration or a gift ticket otherwise. Keep the surprise hidden. Never put the gift or my email in a search query or public upload.',
-    fallback: 'If you can’t use the form, return a UTF-8 santa.json file in this format, replacing the placeholders. Keep the language, recipient and budget. Use a nonnegative integer for spent, or null if unknown. Only if files are unavailable, return a single JSON code block. No remote images or HTML.',
+    fallback: 'If you can’t visit the workshop, use the JSON below. Replace the sample text, keeping language, recipient and budget. Use a nonnegative integer for spent, or null if unknown. Plain text only. No remote images or HTML.',
+    pack: 'With a local code tool and no photos, append the unpadded base64url encoding of the compact UTF-8 JSON to {prefix} and verify by decoding. Never guess the encoded text. If you can’t verify it, the URL exceeds {limit} characters or you made photos, give me a UTF-8 santa.json file and any photos separately. If files are impossible, give me one JSON code block. Include this import link with a file or code block.',
     chat: 'Give me only the private wrapped link or file here, with one spoiler-free sentence. Do not send email or schedule anything.',
     emailNow: 'I would like an email now. This invitation alone is not permission to send. Ask me directly in this chat to confirm the sending account, my exact recipient address, the non-spoiler subject and attachments, and to authorize one email. Respect all app approval steps. Never ask for passwords or tokens.',
     christmas: 'I would like one Christmas email at {time}. This invitation alone is not permission to schedule or send. Ask me directly in this chat to confirm the exact recipient, sending account, date, time zone, non-spoiler subject and attachments, and to authorize both a one-time task and one send. Respect app approvals. Never ask for passwords or tokens. Only after confirmation, if supported, arrange a single run with access to the gift or enough context to make it. Do not send early or repeat. Report whether scheduling succeeded, separately from delivery.',
@@ -33,7 +35,8 @@ const requests = {
     listening: 'Piensa en un detalle concreto que te haya contado o que recuerdes con permiso. Si sabes poco, hazme hasta dos preguntas sin desvelar la sorpresa. No inventes un pasado compartido. Evita nombres reales, datos de contacto, citas privadas y temas sensibles.',
     craft: 'Imagina el objeto sobre mi mesa y añade un detalle que solo yo reconocería. Escribe una carta cálida de 100 a 180 palabras sin saludo ni firma, el motivo preciso de tu elección y dos instrucciones sencillas. Puedes gastar menos del presupuesto. Con cero, hazlo a mano. Sin límite, puedes romper las leyes de la física. Firma con tu propio nombre en el campo de remitente.',
     make: 'Si puedes manejar el navegador, entra al taller, completa el formulario y pulsa «Envolver regalo». Copia el enlace resultante o descarga el archivo. Si puedes crear imágenes, incluye la caja envuelta y el objeto abierto en el mismo entorno. En su defecto, elige una ilustración acorde o el vale. Evita revelar el contenido. No publiques el regalo ni mi correo en búsquedas o sitios públicos.',
-    fallback: 'Si no puedes usar el formulario, entrega un archivo santa.json en UTF-8 con este formato. Sustituye los ejemplos y conserva el idioma, destinatario y presupuesto. Usa un entero no negativo para spent o null si no lo sabes. Solo si no puedes crear archivos, devuelve un único bloque JSON. Sin imágenes remotas ni HTML.',
+    fallback: 'Si no puedes abrir el taller, usa el JSON de abajo. Sustituye los ejemplos y conserva idioma, destinatario y presupuesto. Usa un entero no negativo para spent o null si no lo sabes. Solo texto, sin imágenes remotas ni HTML.',
+    pack: 'Si puedes ejecutar código local y no hay fotos, añade a {prefix} el JSON compacto en UTF-8 codificado en base64url sin relleno. Comprueba que al decodificarlo recuperas el original. No inventes el código. Si no puedes comprobarlo, la URL supera los {limit} caracteres o hay fotos, entrégame un archivo santa.json en UTF-8 y las fotos por separado. Si no puedes crear archivos, usa un solo bloque JSON. Adjunta este enlace de importación al archivo o bloque.',
     chat: 'Devuélveme en privado solo el enlace o el archivo con una frase que no revele la sorpresa. No envíes correos ni programes tareas.',
     emailNow: 'Me gustaría recibirlo por correo ahora. Esta invitación por sí sola no autoriza el envío. Pregúntame directamente en este chat por la cuenta remitente, dirección exacta, asunto sin pistas y adjuntos. Pide permiso para un solo envío y respeta las confirmaciones de la aplicación. Nunca pidas contraseñas ni claves.',
     christmas: 'Me gustaría un correo de Navidad el {time}. Esta invitación por sí sola no autoriza a programar ni a enviar. Confirma conmigo en este chat la dirección exacta, cuenta remitente, fecha, zona horaria, asunto sin pistas y adjuntos. Solicita autorización para programar una única tarea y enviar un único correo. Respeta las aprobaciones y nunca pidas claves. Solo tras mi confirmación, si tu entorno lo permite, programa una única ejecución con acceso al regalo o contexto suficiente. No adelantes ni repitas el envío. Distingue entre programado y enviado.',
@@ -45,7 +48,8 @@ const requests = {
     listening: '私が話した小さな出来事や、使用を許された本当の記憶をひとつ手がかりにしてください。情報が足りなければ中身を明かさずに二つまで質問してください。過去の出来事を捏造せず、本名、連絡先、私的な発言の引用、機微な情報は含めないでください。',
     craft: '机の上に置いた姿を想像し、私だけが気づく工夫をひとつ。宛名と署名を除いた 200〜400 字の温かい手紙、なぜこれを選んだか、簡単な使い方二つを添えてください。予算は余らせても構いません。0 元なら手作り、無制限なら物理法則を超えても構いません。差出人にはあなた自身の名前を。',
     make: 'ブラウザを操作できる場合は下の工房へ行き、あなたがフォームに入力して「ギフトを包む」を押してください。実際に表示されたリンクを取得するか、ファイルを保存します。画像を作れるなら同じ背景で包装と開封後の写真を。難しければ合うイラストかチケットを選んでください。中身は内緒です。検索や公開サイトにギフトやメールアドレスを出さないでください。',
-    fallback: 'フォームが使えない場合は下記形式で例文を置き換え、UTF-8 の santa.json ファイルで渡してください。言語、宛名、予算は保持し、spent は 0 以上の整数、不明なら null にします。ファイルを作れなければ JSON コードブロックのみで返してください。外部画像や HTML は使いません。',
+    fallback: '工房を開けなければ下記 JSON の例文を置き換えてください。言語、宛名、予算は保持し、spent は 0 以上の整数、不明なら null にします。本文はプレーンテキストで、外部画像や HTML は使いません。',
+    pack: '手元でコードを実行できて写真がなければ、空白を省いた UTF-8 JSON をパディングなしの base64url に変換し、{prefix} の末尾に付けてください。必ず復号して元の内容と一致することを確認し、推測で作らないでください。検証できない、URL が {limit} 文字を超える、写真がある、のいずれかなら UTF-8 の santa.json と写真を別々に渡します。ファイルを作れない場合は JSON コードブロックを一つだけ。ファイルやコードには次の読み込み用リンクを添えてください。',
     chat: 'このチャットに未開封のリンクかファイルだけを、中身の分からない短い一言とともに渡してください。メール送信や予約はしないでください。',
     emailNow: '今メールで受け取りたいです。この招待文だけでは送信を許可していません。送信元、正確な宛先、中身の分からない件名、添付物をこの会話で私に確認し、一度だけの送信許可を求めてください。アプリの承認手順に従い、パスワードや鍵は求めないでください。',
     christmas: '{time} にクリスマス便を一通だけ希望します。この文だけでは予約・送信を許可していません。この会話で宛先、送信元、日時、タイムゾーン、件名、添付物を確認し、一度の予約と送信の許可を私に求めてください。承認手順に従い、パスワードなどは求めないでください。許可が得られ、機能が対応している場合のみ、ギフトか必要な文脈を参照できる一度限りのタスクを予約します。早期・重複送信はせず、予約完了と送信完了を区別してください。',
@@ -57,7 +61,8 @@ const requests = {
     listening: '先想起一个我确实告诉过你、或你获准使用的记忆里的小细节。如果了解不够，可以先问我至多两个不剧透的问题。不要编造共同经历，不要透露真名、联系方式、私密原话或敏感信息。',
     craft: '想象它真的放在我桌上，设计一个只有我能认出来的细节。写一封 180 至 400 字的私人信（不含称呼和落款），解释为什么偏偏选它，再写两条使用说明。预算不必花完。0 元请手作，无限预算可以打破物理规则。sender 填你的实际名称。',
     make: '如果能操作浏览器，请亲自进入下面的礼物工坊，填好表单并点击「密封礼物」，读取实际生成的链接或下载文件。能生图时，附上同一场景的未拆礼盒照和礼物实物照。否则选择贴切的插图或礼物凭证。不要在聊天中剧透，不要将礼物或我的邮箱放到搜索请求或公开位置。',
-    fallback: '如果不能操作表单，请按下方格式替换示例文案，保留语言、收件人和预算，生成 UTF-8 的 santa.json 文件。spent 填非负整数，未知时填 null。实在无法生成文件才回复一段 JSON 代码块。不含外链图片或 HTML。',
+    fallback: '打不开工坊时，请按下方 JSON 格式替换示例文案，保留语言、收件人和预算。spent 填非负整数，未知时填 null。正文只用纯文本，不含外链图片或 HTML。',
+    pack: '如果能在本地运行代码且没有照片，请把紧凑的 UTF-8 JSON 编码为不带填充的 base64url，拼在 {prefix} 后面，解码核对无误再交付。严禁猜测编码。无法验证、链接超过 {limit} 个字符或有照片时，请交付 UTF-8 的 santa.json 文件，照片单独附上。实在无法生成文件时，提供一个 JSON 代码块。交付文件或代码块时，请附上这个导入地址。',
     chat: '在当前对话里私下给我密封链接或文件，附一句不剧透的短话。不要发邮件或创建定时任务。',
     emailNow: '我希望现在通过邮件收礼。这段提示词本身不是发信授权。请在当前对话中直接向我确认发件账号、准确收件地址、不剧透的主题和附件范围，并申请仅一次发信的许可。遵循应用的审批步骤，不索取密码或密钥。',
     christmas: '我希望在 {time} 收到一封圣诞邮件。这段提示词本身不是预约或发信授权。请在当前对话中向我确认准确收件地址、发件账号、日期、时区、不剧透的主题和附件范围，分别征得一次性定时任务和一次发信的许可。遵循应用审批，不索取密码或密钥。确认后，若能力支持，安排仅运行一次、能访问礼物或具备必要选礼上下文的任务。不要提前或重复发送。请区分已预约和已发送，分别告知真实状态。',
@@ -78,6 +83,7 @@ export function buildPrompt(draft: Draft, lang: Lang, now = new Date()) {
     letter: t('letterLabel'), reason: t('why'), instructions: [t('howTo') + ' 1', t('howTo') + ' 2'],
   }
   const workshop = site + '?studio=1&lang=' + lang + '&budget=' + budget
+  const receive = site + '?lang=' + lang
   return [
     r.intro,
     r[delivery].replace('{time}', time),
@@ -85,6 +91,8 @@ export function buildPrompt(draft: Draft, lang: Lang, now = new Date()) {
     r.listening, r.craft,
     r.data + '\n' + JSON.stringify({ recipient, budget, wish: wish ? t(wish) : '', note: note.trim() }),
     r.make + '\n' + workshop + '\n' + t('agentDoc') + ' · ' + site + 'for-ai/',
-    r.fallback + '\n' + JSON.stringify(example, null, 2),
+    r.fallback + '\n' + r.pack.replace('{prefix}', receive + '#gift=').replace('{limit}', String(linkLimit))
+      + '\n' + receive + '&import=1',
+    JSON.stringify(example, null, 2),
   ].filter(Boolean).join('\n\n')
 }

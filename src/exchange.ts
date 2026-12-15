@@ -4,7 +4,7 @@ import type { Gift } from './types.ts'
 
 export const maxFileSize = 10 * 1024 * 1024
 export const maxBudget = 9_999_999_999
-const linkLimit = 7600
+export const linkLimit = 7600
 export function validAmount(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= maxBudget
 }
@@ -13,7 +13,8 @@ export function decode(text: string, lang: Lang = 'en'): Gift {
   const t = translator(lang)
   if (text.length > maxFileSize) throw Error(t('errFile'))
   const trimmed = text.trim()
-  const json = /\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}/i.exec(trimmed)?.[1] ?? trimmed
+  const json = trimmed.startsWith('{') ? trimmed
+    : /\x60{3}(?:json)?\s*(\{[\s\S]*?\})\s*\x60{3}/i.exec(trimmed)?.[1] ?? trimmed
   let obj: Record<string, unknown>
   try {
     obj = JSON.parse(json)

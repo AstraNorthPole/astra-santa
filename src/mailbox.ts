@@ -11,13 +11,15 @@ interface MailDB extends DBSchema {
 export type Snapshot = { letters: Mail[]; awards: Map<number, string>; temporary: boolean }
 export const emptyInbox: Snapshot = { letters: [], awards: new Map(), temporary: false }
 
-const db = openDB<MailDB>('astra-santa-mail-v1', 1, {
+// A storage-blocked browser may throw as soon as indexedDB is looked up.
+// Handle that synchronous failure as well as a rejected open request.
+const db = Promise.resolve().then(() => openDB<MailDB>('astra-santa-mail-v1', 1, {
   upgrade(d) {
     d.createObjectStore('letters', { keyPath: 'id' })
     d.createObjectStore('years')
     d.createObjectStore('meta')
   },
-}).catch(() => null)
+})).catch(() => null)
 
 const memory = new Map<string, Mail>()
 const awards = new Map<number, string>()

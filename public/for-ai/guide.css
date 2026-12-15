@@ -15,6 +15,7 @@ dl{border-left:2px solid #d6b579;padding-left:18px}
 dt,code{font:15px/1.5 Consolas,monospace}dt{font-weight:bold;color:#71322e}
 dd{margin:3px 0 13px}
 pre{white-space:pre-wrap;background:#efe2ce;border-radius:6px;padding:14px}
+summary{cursor:pointer;color:#762c2c;font-weight:600;min-height:32px}
 li{margin:10px 0}
 footer{border-top:1px solid #dec499;margin-top:35px;padding-top:15px;font-size:14px}
 @media(max-width:600px){body:before{opacity:.55}main{padding:25px 13px}header{padding:10px;margin:48px 0 20px}section{font-size:15px}ul{padding-left:16px}}

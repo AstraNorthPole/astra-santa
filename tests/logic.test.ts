@@ -99,6 +99,10 @@ test('all prompts hand off to a named workshop without putting personal notes in
     assert.equal(url.searchParams.get('budget'),'unlimited')
     assert.ok(!url.href.includes('player') && !url.href.includes('private'))
     assert.ok(prompt.includes('santa.json') && prompt.includes('my-private-note'))
+    assert.ok(prompt.includes(site + '?lang=' + lang + '&import=1'))
+    assert.ok(prompt.includes(site + '?lang=' + lang + '#gift='))
+    assert.ok(prompt.includes('base64url') && prompt.includes('7600'))
+    assert.doesNotMatch(prompt,/\{(?:prefix|limit)\}/)
     assert.equal(prompt.includes('2026-12-25 09:00'),delivery === 'christmas')
     assert.equal(prompt.includes('{time}'),false)
     const output = decode(prompt.slice(prompt.lastIndexOf('\n{') + 1),lang)
@@ -122,6 +126,28 @@ test('only expected fields survive a round trip from an AI or backup', () => {
   assert.equal(giftLink({...sample, photo:'data:image/jpeg;base64,YQ=='}),null)
   assert.equal(giftLink({...sample, letter: '贈'.repeat(2900)}),null)
   assert.equal(giftLink(firstMail('en'))!.includes('000001'), false)
+})
+
+test('a plain JSON reply and a single code block preserve backticks inside the letter', () => {
+  const letter = 'The note reads \x60\x60\x60rain\x60\x60\x60 and it smells like pine.'
+  const text = JSON.stringify({ ...sample, letter })
+  assert.equal(decode(text).letter, letter)
+  assert.equal(decode('A gift!\n\x60\x60\x60json\n' + text + '\n\x60\x60\x60').letter, letter)
+})
+
+test('assistants can build a gift independently using just the invitation', () => {
+  for (const lang of languageCodes) {
+    const prompt = buildPrompt({ ...blankDraft, nickname:'☃', budget:0 },lang)
+    const prefix = prompt.match(/https:\/\/[^\s]+?#gift=/)![0]
+    const gift = JSON.parse(prompt.slice(prompt.lastIndexOf('\n{') + 1))
+    const filled = { ...gift, sender:'Robin', title:'A snowflake ❄️', spent:0, letter:'A winter’s night. 雪の夜。' }
+    const link = prefix + Buffer.from(JSON.stringify(filled),'utf8').toString('base64url')
+    const received = unpack(link, lang)
+    assert.equal(received.art, 'ticket')
+    assert.equal(received.letter, filled.letter)
+    assert.equal(received.recipient, '☃')
+    assert.equal(received.language, lang)
+  }
 })
 
 test('bad gifts, remote images, header controls and broken links fail closed', () => {

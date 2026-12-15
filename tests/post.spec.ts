@@ -110,6 +110,8 @@ test('Christmas prompt has exact time and requires direct approval for email and
   expect(value).toContain('budget=unlimited')
   await button(page,'Copy prompt').click()
   await expect(page.locator('.prompt')).toContainText(/Copied|Text selected/)
+  const invitation = await downloadWith(page, 'Download prompt (.txt)')
+  expect(invitation.toString('utf8')).toBe(value)
   await button(page,'Back').click()
   await expect(button(page,'Christmas email')).toHaveAttribute('aria-pressed','true')
   await button(page,'In our chat').click()
@@ -258,4 +260,50 @@ test('native dialog supports keyboard escape and returns focus',async({page})=>{
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(trigger).toBeFocused()
+})
+
+test('a browser blocking storage can still receive, unwrap and back up a gift', async ({ page }) => {
+  await page.addInitScript(() => {
+    const blocked = () => { throw new DOMException('Storage blocked', 'SecurityError') }
+    Object.defineProperty(window, 'indexedDB', { get: blocked })
+    Object.defineProperty(window, 'localStorage', { get: blocked })
+  })
+  await openLocal(page)
+  await expect(page.locator('.temporary')).toContainText('Download a copy')
+  await button(page,'Unwrap my gift').click()
+  const backup = await downloadWith(page,'Back up gift')
+  expect(unpack(backup.toString(),'en').recipient).toBe('Pip')
+  await close(page)
+  await button(page,'My mailbox').click()
+  await expect(page.locator('.mail-list li')).toHaveCount(1)
+  await page.reload()
+  await button(page,'My mailbox').click()
+  await expect(page.locator('.empty')).toBeVisible()
+})
+
+test('an assistant without JavaScript can follow the plain HTML instructions', async ({ browser, baseURL }) => {
+  const reader = await browser.newPage({ baseURL, javaScriptEnabled: false })
+  try {
+    await reader.goto('./?studio=1')
+    await reader.getByRole('link', { name: 'workshop instructions' }).click()
+    await expect(reader.getByRole('heading', { level: 1 })).toHaveText('Make a gift for one person.')
+    await expect(reader.locator('main')).toContainText('permission for both scheduling and sending')
+    await expect(reader.locator('main')).toContainText('request their authorization in the original conversation')
+    const path = await reader.getByRole('link', { name: 'example', exact:true }).getAttribute('href')
+    const file = await reader.request.get(new URL(path!,reader.url()).href)
+    expect(file.ok()).toBeTruthy()
+    expect(unpack(await file.text(),'en').art).toBe('station')
+  } finally { await reader.close() }
+})
+
+test('a text-only recipient can paste a fenced AI reply without seeing the gift early', async ({page}) => {
+  await page.goto('./?lang=zh&import=1')
+  const gift = { ...example, language:'zh', title:'周六的小指南针', recipient:'小雪', letter:'去试一条陌生的路吧。' }
+  await page.locator('.paste-area textarea').fill('你有一封来信。\n\x60\x60\x60json\n' + JSON.stringify(gift) + '\n\x60\x60\x60')
+  await button(page, dictionaries.zh.importButton).click()
+  await expect(page.locator('.parcel')).toContainText(gift.recipient)
+  await expect(page.locator('.parcel')).not.toContainText(gift.title)
+  await button(page, dictionaries.zh.openGift).click()
+  await expect(body(page)).toContainText(gift.letter)
+  await expect(page.locator('#screen-title')).toHaveText(gift.title)
 })

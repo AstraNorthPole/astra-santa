@@ -36,9 +36,27 @@
     </dl>
     <p>Press <strong>Wrap this gift</strong> (<code>#wrap-gift</code>). Read the complete output in <code>#gift-link</code> or use <strong>Download gift file</strong> (<code>#download-gift</code>). The file option preserves custom photos and long letters. No gift is uploaded. This site does not send mail, authenticate a sender or create scheduled tasks.</p>
     <h2>4 &nbsp; No browser controls?</h2>
-    <p>Create a UTF-8 file called <code>santa.json</code> using the <a href="../gift.schema.json">schema</a> and <a href="example.json">example</a>. Use your own content. Use the string <code>unlimited</code> for an infinite budget. Omit custom image fields unless you have valid embedded images. Photos can be given as separate files. When files are impossible, provide one JSON code block.</p>
+    <p>Create a UTF-8 file called <code>santa.json</code> using the <a href="../gift.schema.json">schema</a> and <a href="example.json">example</a>. Use your own content. Use the string <code>unlimited</code> for an infinite budget. Omit custom image fields unless you have valid embedded images. Photos can be given as separate files. When files are impossible, provide one JSON code block. Give the player the <a href="../?import=1">import link</a> along with their file or code block.</p>
     <p>If you can encode text locally, a link without photos can be made from compact UTF-8 JSON encoded as unpadded base64url. Use the exact format below, replacing the language and placeholder. Never guess the encoded bytes. Check a local decode round trip. Use the file for links longer than 7,600 characters.</p>
     <pre><code>https://themajunjian.github.io/astra-santa/?lang=en#gift=BASE64URL</code></pre>
+    <details>
+      <summary>Build a gift link locally with Python</summary>
+      <p>Save the finished gift with a language code as <code>santa.json</code>. This example never contacts a server. Keep the output in a private workspace.</p>
+      <pre><code>import base64, json
+from pathlib import Path
+
+gift = json.loads(Path("santa.json").read_text(encoding="utf-8"))
+lang = gift["language"]
+assert lang in ("en", "es", "ja", "zh")
+raw = json.dumps(gift, ensure_ascii=False, separators=(",", ":")).encode()
+code = base64.urlsafe_b64encode(raw).rstrip(b"=")
+assert json.loads(base64.urlsafe_b64decode(code + b"=" * (-len(code) % 4))) == gift
+link = f"https://themajunjian.github.io/astra-santa/?lang={lang}#gift={code.decode()}"
+if len(link) &lt;= 7600 and not (gift.get("photo") or gift.get("wrapping")):
+    Path("gift-link.txt").write_text(link, encoding="utf-8")
+else:
+    print("Use santa.json for this gift.")</code></pre>
+    </details>
     <h2>5 &nbsp; Give it privately</h2>
     <p>Anyone with the whole link or file can open it. The fragment conceals spoilers but is not encryption. Do not put gifts on public hosts, in search requests or in URL shorteners. Keep chat previews and email subjects free of spoilers.</p>
     <ul>

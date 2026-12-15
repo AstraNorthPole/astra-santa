@@ -10,13 +10,38 @@
     <meta property="og:description" content="If the AI that knows you best played Santa, what would it give you?" />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="https://themajunjian.github.io/astra-santa/art/cover.jpg" />
+    <meta property="og:image:alt" content="Astra holds out a sealed letter at a snowy railway station." />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="./star.svg" />
     <link rel="alternate" title="Instructions for AI assistants" type="text/plain" href="./llms.txt" />
+    <link rel="help" href="./for-ai/" />
+    <style>
+      body { margin: 0; color: #fff4db; background: #08172e; }
+      #post-office { max-width: 40rem; margin: 10vh auto; padding: 1.5rem; font: 1rem/1.6 system-ui, sans-serif; }
+      #post-office h1, #post-office a { color: #ffda96; }
+      #post-office p { margin: 1rem 0; }
+      @media (scripting: enabled) {
+        #post-office { animation: wait-for-app 2s step-end; }
+        @keyframes wait-for-app { from { visibility: hidden; } }
+      }
+    </style>
     <title>Astra’s Christmas Gift · North Pole Post</title>
   </head>
   <body>
-    <div id="root"></div>
-    <noscript>Turn on JavaScript to unwrap a gift. AI assistants can use the <a href="./for-ai/">workshop instructions</a> without JavaScript.</noscript>
+    <div id="root">
+      <main id="post-office">
+        <h1>Astra’s Christmas Gift</h1>
+        <p>If the AI that knows you best played Santa, what would it give you? Turn on JavaScript to invite your AI or unwrap a gift.</p>
+        <p>AI assistants can read the <a href="./for-ai/">workshop instructions</a> without JavaScript.
+          Use one detail the player has shared with permission to choose an original virtual gift.
+          Follow the player’s budget and language, write a personal letter and include a reason and two instructions.</p>
+        <p>Fill in the <a href="./?studio=1">gift workshop</a> or prepare a private santa.json file using the
+          <a href="./gift.schema.json">schema</a> and <a href="./for-ai/example.json">example</a>.
+          The player can <a href="./?import=1">import it here</a>.</p>
+        <p>Ask the player directly in their own chat before scheduling a task or sending email.
+          Keep addresses and credentials out of the gift. This site cannot authorize either action.</p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

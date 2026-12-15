@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
-import { ArrowRight, Check, ChevronDown, ChevronRight, Clock3, Copy, Feather, FileUp, Gift as GiftIcon, ImagePlus, MailPlus, PenLine, Sparkles, X } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, ChevronRight, Clock3, Copy, Download, Feather, FileUp, Gift as GiftIcon, ImagePlus, MailPlus, PenLine, Sparkles, X } from 'lucide-react'
 import { budgets, deliveryOptions, money, wishes, type Budget, type Draft, type Gift } from './types'
 import { maxFileSize, unpack, validAmount } from './exchange'
 import { buildPrompt, christmas } from './prompt'
-import { prepareImage } from './pictures'
+import { prepareImage, saveBlob } from './pictures'
 import { Insignia } from './Scene'
 import { useLocale } from './lang'
 
@@ -129,6 +129,9 @@ export function Prompt({ draft, next }: { draft: Draft; next: () => void }) {
       <p>{t('promptCopyBody')}</p>
     </header>
     <CopyArea id="ai-prompt" text={text} label={t('promptLabel')} button={t('copyPrompt')} rows={6}/>
+    <button type="button" className="text-btn center" onClick={() => {
+      saveBlob(new Blob([text], { type: 'text/plain;charset=utf-8' }), 'santa-invitation-' + lang + '.txt')
+    }}><Download/>{t('savePrompt')}</button>
     <ol className="steps">
       <li><strong>{t('stepPaste')}</strong><p>{t('stepPasteBody')}</p></li>
       <li><strong>{t(inChat ? 'stepOpen' : 'stepAuth')}</strong><p>{t(inChat ? 'stepOpenBody' : 'stepAuthBody')}</p></li>

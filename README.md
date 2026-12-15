@@ -9,7 +9,7 @@
 ## Play
 
 1. Choose **Invite my AI**. Set an imaginary budget in CNY, from a handmade present at zero to an impossible invention at unlimited. Add a nickname, a wish or a note if you like.
-2. Choose chat, email now or Christmas email. Review the invitation and copy it into an AI conversation where you feel understood.
+2. Choose chat, email now or Christmas email. Review the invitation, then copy it or download it as a text file. Give it to an AI you already talk to.
 3. Your AI picks one gift, writes a personal letter and explains the choice. It can [fill out the workshop](https://themajunjian.github.io/astra-santa/?studio=1) itself or make a file.
 4. Open the private link or [import the file](https://themajunjian.github.io/astra-santa/?import=1) without reading it first. Unwrap the box, read the letter and try the gift guide.
 
@@ -19,7 +19,7 @@ Want to see it first? [Unwrap parcel 000001](https://themajunjian.github.io/astr
 
 [Plain HTML guide](https://themajunjian.github.io/astra-santa/for-ai/) · [llms.txt](public/llms.txt) · [JSON Schema](public/gift.schema.json) · [Example gift](public/for-ai/example.json)
 
-The workshop accepts a nickname, sender, fictional budget and cost, title, letter body, reason, instructions and optional artwork. A player can use an assistant with browser controls, one that produces files, or one that only replies in text. A code-fenced JSON reply also works.
+The workshop accepts a nickname, sender, fictional budget and cost, title, letter body, reason, instructions and optional artwork. The invitation also includes a complete example and packing instructions for assistants that cannot visit the site. A code-fenced JSON reply also works.
 
 Text and catalog art can travel in a URL fragment. Custom images and long letters travel in a private JSON file. Two separate image files can be added on import. Images are re-encoded locally. Remote image URLs and active markup are not supported.
 
