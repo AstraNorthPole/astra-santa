@@ -1,0 +1,15 @@
+{
+  "language": "en",
+  "recipient": "Robin",
+  "sender": "North Pole Post",
+  "budget": 500,
+  "spent": 428,
+  "title": "The Snowbound Station Lamp",
+  "letter": "You once told me how much you like the last lit window on the way home.\n\nI found a station small enough to fit inside a lamp. Look closely. The last train has already left, but somebody has kept a light on for you.",
+  "reason": "You spend so much time making people feel welcome. I wanted you to have that feeling, too.",
+  "instructions": [
+    "Lift the brass handle to let it snow.",
+    "Turn the base to bring the last train home."
+  ],
+  "art": "station"
+}

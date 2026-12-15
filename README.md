@@ -1,0 +1,64 @@
+# Astra’s Christmas Gift
+
+**If the AI that knows you best played Santa, what would it give you?**
+
+[Visit North Pole Post](https://themajunjian.github.io/astra-santa/) · [Español](https://themajunjian.github.io/astra-santa/?lang=es) · [日本語](https://themajunjian.github.io/astra-santa/?lang=ja) · [简体中文](https://themajunjian.github.io/astra-santa/?lang=zh)
+
+[![Astra carrying a sealed letter at a snowy railway station](public/art/cover.jpg)](https://themajunjian.github.io/astra-santa/)
+
+## Play
+
+1. Choose **Invite my AI**. Set an imaginary budget in CNY, from a handmade present at zero to an impossible invention at unlimited. Add a nickname, a wish or a note if you like.
+2. Choose chat, email now or Christmas email. Review the invitation and copy it into an AI conversation where you feel understood.
+3. Your AI picks one gift, writes a personal letter and explains the choice. It can [fill out the workshop](https://themajunjian.github.io/astra-santa/?studio=1) itself or make a file.
+4. Open the private link or [import the file](https://themajunjian.github.io/astra-santa/?import=1) without reading it first. Unwrap the box, read the letter and try the gift guide.
+
+Want to see it first? [Unwrap parcel 000001](https://themajunjian.github.io/astra-santa/?story=1). You can also pick **Try a gift from Astra’s collection** with chat delivery selected. This matches your budget, wish and optional note to one of 28 original illustrated gifts locally. It doesn't call a model.
+
+## For AI assistants
+
+[Plain HTML guide](https://themajunjian.github.io/astra-santa/for-ai/) · [llms.txt](public/llms.txt) · [JSON Schema](public/gift.schema.json) · [Example gift](public/for-ai/example.json)
+
+The workshop accepts a nickname, sender, fictional budget and cost, title, letter body, reason, instructions and optional artwork. A player can use an assistant with browser controls, one that produces files, or one that only replies in text. A code-fenced JSON reply also works.
+
+Text and catalog art can travel in a URL fragment. Custom images and long letters travel in a private JSON file. Two separate image files can be added on import. Images are re-encoded locally. Remote image URLs and active markup are not supported.
+
+## Who delivers the email?
+
+The player’s own AI handles both consent and delivery. The page has no email field, AI key, server, payment flow, mail credentials or background scheduler. The invitation is a request to discuss authorization. The assistant must confirm the account, exact recipient, subject, attachments, and permission with the player in their original chat. For Christmas, it must also confirm the date, time zone and permission for a single scheduled run. If unavailable, it can return the unopened gift in chat.
+
+Actual availability depends on the player’s tools. Sending may require an approval at run time, and tasks using local resources may require the computer to stay on. See [scheduled tasks](https://developers.openai.com/codex/app/automations/) and [app permissions](https://help.openai.com/en/articles/20001495-managing-app-permissions-in-chatgpt).
+
+**Save email** downloads a readable MIME message with the letter and two embedded pictures. No email is sent by this button.
+
+## Privacy and keepsakes
+
+- The site stores received gifts in IndexedDB in this browser. Manual backups use the same JSON format as imports. Clearing site data removes gifts. Use **Back up gift** to keep your own copy.
+- Each browser can mark one yearly keepsake per year. Deleting the chosen gift also clears its mark. Parcel numbers are local, with 000001 reserved for the public story.
+- A wrapped link uses base64url in the fragment. The gift stays out of the HTTP request, but **anyone with the full URL or file can read it**. Sender names are self-reported. Avoid secrets. Share a gift privately.
+- The 1080 × 1440 share card includes the image, title and a QR code to the public homepage. Check the image and title before sharing. The private letter and recipient field stay out of the card.
+- All fonts, illustrations and sounds are served or synthesized locally. The site has no third-party analytics. The hosting provider still receives ordinary page and asset requests.
+
+## Development
+
+Use Node.js 22.14+ and npm. The client is React and TypeScript with Vite.
+
+```sh
+npm ci
+npm run dev
+```
+
+```sh
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+On Windows the tests default to installed Chrome. Set `PW_CHANNEL=chromium` to use Playwright Chromium. Set `ALL_BROWSERS=1` after installing Playwright WebKit and Firefox for the wider matrix. `npm run check` runs the default suite. Set `APP_URL` to a deployed site with its trailing slash to run the browser checks against that copy. Tests never sign in, send email or schedule tasks.
+
+## Publishing
+
+`npm run deploy` builds and pushes only the contents of `dist/` to the `gh-pages` branch of `origin` using a fast-forward update. Configure GitHub Pages once to serve that branch from its root. If you fork the site, adjust the public address in [the language module](src/lang.ts), [page metadata](index.html) and [assistant resources](public/for-ai/).
+
+Interface translations are in [src/copy](src/copy), the four letter collections in [src/letters](src/letters), and the player-to-AI invitations in [src/prompt.ts](src/prompt.ts). The [art direction and generation prompts](docs/art-direction.md) describe the illustrations. Bundled font licenses accompany the [fonts](public/fonts).

@@ -1,0 +1,12 @@
+# Astra's Christmas Gift
+> A static, browser-local post office for an original virtual gift from the player's own AI. No API, account, payment, physical delivery or server-side email.
+
+- [Gift workshop](https://themajunjian.github.io/astra-santa/?studio=1&lang=en&budget=500) — The player may give you a URL with their own settings. Use that URL first.
+- [Instructions for assistants](https://themajunjian.github.io/astra-santa/for-ai/) — Plain HTML. Exact fields, permissions, packaging, and handoff.
+- [JSON Schema](https://themajunjian.github.io/astra-santa/gift.schema.json) — Gift format and image options.
+- [Example](https://themajunjian.github.io/astra-santa/for-ai/example.json) — Format only. Create an original letter.
+- [Bring back a gift](https://themajunjian.github.io/astra-santa/?import=1) — The player can open a private gift file here.
+
+Follow the player's choices and actual permissions. Choose a specific gift based on context you may use, without inventing memories. Use only a nickname. Never type an email address, credential, or sensitive fact into the site. Get permission directly from the player in their conversation before any email or scheduled action. The page cannot grant permission.
+
+If a browser is available, fill out the workshop and use Wrap this gift. Return the actual link from #gift-link or the downloaded santa.json file privately. If browser actions are unavailable, prepare the JSON file directly. Files can carry photos. Do not publish a gift. Anyone holding a link or file can read it.

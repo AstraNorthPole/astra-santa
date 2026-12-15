@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://themajunjian.github.io/astra-santa/gift.schema.json",
+  "title": "Astra's Christmas Gift",
+  "description": "Use a nickname only. Never include an email address. All prices are fictional CNY. The app checks that spent never exceeds a finite budget.",
+  "type": "object",
+  "required": [
+    "sender",
+    "recipient",
+    "budget",
+    "title",
+    "letter",
+    "reason",
+    "instructions"
+  ],
+  "properties": {
+    "language": {
+      "type": "string",
+      "enum": [
+        "en",
+        "es",
+        "ja",
+        "zh"
+      ]
+    },
+    "recipient": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "\\S"
+    },
+    "sender": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "\\S"
+    },
+    "budget": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999999999
+        },
+        {
+          "const": "unlimited"
+        }
+      ]
+    },
+    "spent": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999999999
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 72,
+      "pattern": "\\S"
+    },
+    "letter": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 3000,
+      "pattern": "\\S"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600,
+      "pattern": "\\S"
+    },
+    "instructions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 280,
+        "pattern": "\\S"
+      }
+    },
+    "art": {
+      "type": "string",
+      "enum": [
+        "handmade-0",
+        "handmade-1",
+        "handmade-2",
+        "handmade-3",
+        "token-0",
+        "token-1",
+        "token-2",
+        "token-3",
+        "keepsake-0",
+        "keepsake-1",
+        "keepsake-2",
+        "keepsake-3",
+        "treasure-0",
+        "treasure-1",
+        "treasure-2",
+        "treasure-3",
+        "retreat-0",
+        "retreat-1",
+        "retreat-2",
+        "retreat-3",
+        "world-0",
+        "world-1",
+        "world-2",
+        "world-3",
+        "infinite-0",
+        "infinite-1",
+        "infinite-2",
+        "infinite-3",
+        "station",
+        "ticket"
+      ]
+    },
+    "photo": {
+      "type": "string",
+      "pattern": "^data:image/(jpeg|webp|png);base64,[a-zA-Z0-9+/]+={0,2}$",
+      "maxLength": 4800000
+    },
+    "wrapping": {
+      "type": "string",
+      "pattern": "^data:image/(jpeg|webp|png);base64,[a-zA-Z0-9+/]+={0,2}$",
+      "maxLength": 4800000
+    }
+  },
+  "additionalProperties": false
+}

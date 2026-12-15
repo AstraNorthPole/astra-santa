@@ -1,0 +1,216 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Archive, ArrowRight, Award, BookOpen, Check, ChevronRight, Download, Expand, Feather, Gift as GiftIcon, Heart, Mail as Envelope, MailOpen, MailPlus, Share2, Sparkles, Trash2 } from 'lucide-react'
+import { makeEmail } from './email'
+import { htmlLang, translator, useLocale } from './lang'
+import type { Snapshot } from './mailbox'
+import { asJpeg, giftPicture, postcard, saveBlob, wrappedPicture } from './pictures'
+import { Divider, Insignia, Star, Starlight } from './Scene'
+import { downloadGift } from './Studio'
+import { mailYear, money, shortDate, type Mail } from './types'
+
+export function Inbox({ data, pick, remove, write, bring }: {
+  data: Snapshot; pick: (m: Mail) => void; remove: (m: Mail) => void; write: () => void; bring: () => void
+}) {
+  const { t, lang } = useLocale()
+  const [yearly, setYearly] = useState(false)
+  const entries = data.letters.filter(m => !yearly || data.awards.get(mailYear(m)) === m.id)
+  return <section className="pad mailbox">
+    <header className="paper-title">
+      <Insignia/>
+      <h2 id="screen-title">{t('inbox')}</h2>
+    </header>
+    <div className="tabs">
+      <button aria-pressed={!yearly} onClick={() => setYearly(false)}>{t('all')} <span>{data.letters.length}</span></button>
+      <button aria-pressed={yearly} onClick={() => setYearly(true)}><Award/>{t('awards')}</button>
+    </div>
+    {entries.length ? <ul className="mail-list">
+      {entries.map(m => {
+        const awarded = data.awards.get(mailYear(m)) === m.id
+        return <li key={m.id}>
+          <button className="letter-row" onClick={() => pick(m)}>
+            <span className={'mail-symbol' + (m.opened ? ' opened' : '')}>{m.opened ? <MailOpen/> : <Envelope/>}</span>
+            <span>
+              <small>{shortDate(m.date, lang)} · Nº {m.serial}</small>
+              <strong>{m.opened ? m.title : t('parcel', m.recipient)}</strong>
+              <small>{t('from', m.sender)}{!m.opened && <b>{t('unread')}</b>}{awarded && <Award/>}</small>
+            </span>
+            <ChevronRight/>
+          </button>
+          <button className="delete-btn" aria-label={t('delete') + ' ' + m.serial} onClick={() => remove(m)}><Trash2/></button>
+        </li>
+      })}
+    </ul> : <div className="empty"><MailOpen/><p>{t(yearly ? 'emptyYear' : 'empty')}</p></div>}
+    <div className="form-actions">
+      <button className="primary" onClick={write}><Feather/>{t('primary')}</button>
+      <button className="secondary" onClick={bring}><MailPlus/>{t('import')}</button>
+    </div>
+    <p className="hint center">{t(data.temporary ? 'temporary' : 'storage')}</p>
+  </section>
+}
+
+export function Wrapped({ mail, open, later, opening, shared }: {
+  mail: Mail; open: () => void; later: () => void; opening: boolean; shared: boolean
+}) {
+  const { t,lang } = useLocale()
+  const first = mail.source === 'first'
+  return <section className={'parcel' + (opening ? ' unwrapping' : '')}>
+    <header>
+      <p className="post-label"><Star/> {first ? t('storyIntro') : t('newGift')} <Star/></p>
+      <h2 id="screen-title">{t('parcel',mail.recipient)}</h2>
+      <p className="parcel-id">{t('from', mail.sender)} · {shared ? shortDate(mail.date, lang) : 'Nº ' + mail.serial}</p>
+    </header>
+    <button className="box-photo" onClick={open} tabIndex={-1} disabled={opening} aria-label={t('wrap')}>
+      <img src={wrappedPicture(mail)} alt={t('wrap')}/>
+      <span className="shine"/>
+      <Starlight/>
+    </button>
+    <button className="write-btn" onClick={open} disabled={opening}>
+      <Star/><GiftIcon/>{t(opening ? 'unwrapping' : first ? 'openStory' : 'openGift')}<Star/>
+    </button>
+    {!first && <button className="later" disabled={opening} onClick={later}>{t(shared ? 'accept' : 'later')}<ChevronRight/></button>}
+    {shared && <p className="shared-notice">{t('labelUntrusted')}</p>}
+  </section>
+}
+
+type ReadActions = 'poster' | 'email' | 'award' | 'photo' | 'write'
+export function Read({ mail, chosen, go }: { mail: Mail; chosen?: string; go: (view: ReadActions) => void }) {
+  const { lang,t } = useLocale()
+  const inside = translator(mail.language)
+  const [details, show] = useState(false)
+  const year = mailYear(mail)
+  const img = useMemo(() => giftPicture(mail), [mail])
+  const first = mail.source === 'first'
+  return <section className="read">
+    <aside>
+      <div className="polaroid">
+        <button onClick={() => go('photo')} aria-label={t('zoom')}>
+          <img className={mail.photo ? 'custom-art' : ''} alt={mail.title} src={img}/>
+          <span><Expand/></span>
+        </button>
+        <div className="print-info"><Star/> Nº {mail.serial} <Star/></div>
+      </div>
+      <h2 id="screen-title" lang={htmlLang(mail.language)}>{mail.title}</h2>
+      <p className="cost">{t('budget')} · {money(mail.budget, lang)}</p>
+      {first ? <button className="text-btn" onClick={() => go('write')}><Sparkles/>{t('tryMe')}<ChevronRight/></button>
+        : chosen ? <p className="annual"><Award/>{chosen === mail.id ? t('year',year) : t('chosen',year)}</p>
+        : <button className="text-btn" onClick={() => go('award')}><Heart/>{t('chooseYear',year)}</button>}
+    </aside>
+    <article>
+      <div className="letterhead"><Insignia/><span>NORTH POLE POST</span><time>{shortDate(mail.date,lang)}</time></div>
+      <div className="tabs">
+        <button aria-pressed={!details} onClick={() => show(false)}><MailOpen/>{t('letter')}</button>
+        <button aria-pressed={details} onClick={() => show(true)}><BookOpen/>{t('details')}</button>
+      </div>
+      {details ? <div className="manual">
+        <h3>{t('why')}</h3><p>{mail.reason}</p>
+        <h3>{t('howTo')}</h3>
+        <ol>{mail.instructions.map((v,i) => <li key={i}>{v}</li>)}</ol>
+        <p className="receipt">{t('spent')} · {mail.spent === null ? t('priceless') : money(mail.spent,lang)}</p>
+      </div> : <div className="letter-body" lang={htmlLang(mail.language)}>
+        <p>{inside('dear',mail.recipient)}</p>
+        <p>{mail.letter}</p>
+        <div className="sign">{inside('merry')}<br/><span className={mail.sender === 'Astra' ? 'signature' : ''}>{mail.sender}</span></div>
+      </div>}
+      <footer className="letter-actions">
+        <div className="form-actions">
+          <button className="primary" onClick={() => go('poster')}><Share2/>{t('share')}</button>
+          <button className="secondary" onClick={() => go('email')}><Envelope/>{t('saveEmail')}</button>
+        </div>
+        <button onClick={() => downloadGift(mail)} className="text-btn center"><Archive/>{t('backup')}</button>
+      </footer>
+    </article>
+  </section>
+}
+
+export function Photo({ mail }: { mail: Mail }) {
+  const { t } = useLocale()
+  const [wrap, setWrap] = useState(false)
+  const src = useMemo(() => wrap ? wrappedPicture(mail) : giftPicture(mail), [wrap, mail])
+  const [fail,setFail] = useState(false)
+  async function download() {
+    try {
+      const data = await asJpeg(src)
+      const response = await fetch(data)
+      saveBlob(await response.blob(), (wrap ? 'wrapped-' : 'gift-') + mail.serial + '.jpg')
+    } catch { setFail(true) }
+  }
+  return <section className="picture-view">
+    <h2 id="screen-title">{mail.title}</h2>
+    <img alt={wrap ? t('wrap') : mail.title} src={src}/>
+    <div className="form-actions">
+      <button className="secondary" onClick={() => setWrap(!wrap)}>{t(wrap ? 'giftImage' : 'wrap')}<ArrowRight/></button>
+      <button className="primary" onClick={download}><Download/>{t('saveImage')}</button>
+    </div>
+    {fail && <p role="alert">{t('errExport')}</p>}
+  </section>
+}
+
+export function Poster({ mail }: { mail: Mail }) {
+  const { t,lang } = useLocale()
+  const [poster,set] = useState<{ src: string; file: File }>()
+  const [fail,setFail] = useState(false)
+  useEffect(() => {
+    let live = true
+    postcard(mail,lang).then(async src => {
+      const blob = await (await fetch(src)).blob()
+      if (live) set({ src, file: new File([blob], 'Christmas-' + mail.serial + '.png', { type: 'image/png' }) })
+    }).catch(() => { if (live) setFail(true) })
+    return () => { live = false }
+  }, [mail,lang])
+  async function share() {
+    try { if (poster) await navigator.share({ files: [poster.file], title: t('title') }) }
+    catch (err) { if (!(err instanceof DOMException && err.name === 'AbortError')) setFail(true) }
+  }
+  return <section className="pad preview">
+    <h2 id="screen-title">{t('poster')}</h2>
+    {poster ? <img src={poster.src} alt={t('poster')}/> : !fail && <p role="status">{t('loading')}</p>}
+    <p className="hint">{t('posterNotice')}</p>
+    <div className="form-actions">
+      <button className="primary" disabled={!poster} onClick={() => poster && saveBlob(poster.file,poster.file.name)}><Download/>{t('saveImage')}</button>
+      {poster && navigator.canShare?.({ files: [poster.file] }) && <button onClick={share} className="secondary"><Share2/>{t('systemShare')}</button>}
+    </div>
+    {fail && <p className="error" role="alert">{t('errExport')}</p>}
+  </section>
+}
+
+export function Email({ mail }: { mail: Mail }) {
+  const { t } = useLocale()
+  const [state,set] = useState<'ready'|'busy'|'saved'|'error'>('ready')
+  async function download() {
+    set('busy')
+    try {
+      const [box, gift] = await Promise.all([asJpeg(wrappedPicture(mail)), asJpeg(giftPicture(mail))])
+      saveBlob(new Blob([makeEmail(mail,box,gift)], { type: 'message/rfc822' }), 'Christmas-' + mail.serial + '.eml')
+      set('saved')
+    } catch { set('error') }
+  }
+  return <section className="pad export">
+    <header className="paper-title">
+      <Insignia/>
+      <h2 id="screen-title">{t('emlTitle')}</h2>
+      <p>{t('emlHint')}</p>
+    </header>
+    <div className="pair"><img alt={t('wrap')} src={wrappedPicture(mail)}/><img alt={mail.title} src={giftPicture(mail)}/></div>
+    {state === 'error' && <p className="error" role="alert">{t('errExport')}</p>}
+    <button className="primary full" disabled={state === 'busy'} onClick={download}>
+      {state === 'saved' ? <Check/> : <Download/>}{t(state === 'busy' ? 'loading' : 'downloadEml')}
+    </button>
+  </section>
+}
+
+export function Confirm({ mail, mode, yes, no }: { mail: Mail; mode: 'award' | 'delete'; yes: () => void; no: () => void }) {
+  const { t } = useLocale()
+  const picked = mode === 'award'
+  return <section className="pad confirm">
+    <header className="paper-title">
+      <Divider/>
+      <h2 id="screen-title">{t(picked ? 'chooseTitle' : 'deleteTitle')}</h2>
+      <p>{picked ? mail.title : 'Nº ' + mail.serial}</p>
+      <p>{t(picked ? 'chooseBody' : 'deleteBody',mailYear(mail))}</p>
+    </header>
+    <div className="form-actions">
+      <button className="secondary" onClick={no}>{t('cancel')}</button>
+      <button className="primary" onClick={yes}>{t(picked ? 'confirm' : 'delete')}</button>
+    </div>
+  </section>
+}

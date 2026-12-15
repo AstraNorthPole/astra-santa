@@ -1,0 +1,235 @@
+import { useRef, useState } from 'react'
+import { ArrowRight, Check, ChevronDown, ChevronRight, Clock3, Copy, Feather, FileUp, Gift as GiftIcon, ImagePlus, MailPlus, PenLine, Sparkles, X } from 'lucide-react'
+import { budgets, deliveryOptions, money, wishes, type Budget, type Draft, type Gift } from './types'
+import { maxFileSize, unpack, validAmount } from './exchange'
+import { buildPrompt, christmas } from './prompt'
+import { prepareImage } from './pictures'
+import { Insignia } from './Scene'
+import { useLocale } from './lang'
+
+interface ComposeProps {
+  draft: Draft
+  change: (next: Draft) => void
+  post: () => void
+  external: () => void
+  busy: boolean
+}
+
+export function Compose({ draft, change, post, external, busy }: ComposeProps) {
+  const { lang, t } = useLocale()
+  const [custom, setCustom] = useState(!budgets.includes(draft.budget))
+  const [amount, setAmount] = useState(String(draft.budget === 'unlimited' ? 500 : draft.budget))
+  const update = (fields: Partial<Draft>) => change({ ...draft, ...fields })
+  const invalid = custom && (!/^\d{1,10}$/.test(amount) || !validAmount(Number(amount)))
+  const date = christmas(draft.time)
+  const scheduled = draft.delivery === 'christmas'
+  function choose(budget: Budget) {
+    setCustom(false)
+    update({ budget })
+  }
+  return <form className="pad compose" onSubmit={e => {
+    e.preventDefault()
+    if (!invalid && !busy) external()
+  }}>
+    <header className="paper-title">
+      <span className="eyebrow">Dear Santa</span>
+      <h2 id="screen-title">{t('compose')}</h2>
+      <p>{t('composeHint')}</p>
+    </header>
+    <fieldset>
+      <legend>{t('budget')} <small>{t('free')}</small></legend>
+      <div className="choices budget-grid">
+        {budgets.map(budget => <button type="button" key={budget} aria-pressed={!custom && draft.budget === budget}
+          onClick={() => choose(budget)}>{money(budget, lang, true)}</button>)}
+        <button type="button" aria-pressed={custom} onClick={() => {
+          setCustom(true)
+          if (validAmount(Number(amount))) update({ budget: Number(amount) })
+        }}>{t('custom')}</button>
+      </div>
+      {custom && <div className="custom">
+        <input type="text" inputMode="numeric" autoFocus maxLength={10} value={amount} aria-label={t('amount')} placeholder="0" aria-invalid={invalid}
+          onChange={e => {
+            const v = e.target.value
+            setAmount(v)
+            if (validAmount(Number(v))) update({ budget: Number(v) })
+          }}/>
+        <span>CNY</span>
+        {invalid && <small role="alert">{t('integer')}</small>}
+      </div>}
+    </fieldset>
+    <fieldset className="delivery">
+      <legend>{t('delivery')}</legend>
+      <div className="choices delivery-grid">
+        {deliveryOptions.map(delivery => <button type="button" key={delivery} aria-pressed={draft.delivery === delivery}
+          onClick={() => update({ delivery })}>{t(delivery)}</button>)}
+      </div>
+      {scheduled && <div className="timing">
+        <Clock3/><span>{t('dateAt', date.year)}<small>{date.zone}</small></span>
+        <input aria-label={t('time')} type="time" value={draft.time} required onChange={e => update({ time: e.target.value })}/>
+      </div>}
+      <p className="hint">{t(scheduled ? 'scheduleNotice' : draft.delivery === 'chat' ? 'chatNotice' : 'emailNotice')}</p>
+    </fieldset>
+    <details className="add-note" open={draft.nickname || draft.wish || draft.note ? true : undefined}>
+      <summary><Feather/>{t('context')}<ChevronDown/></summary>
+      <label className="inline-field">
+        <strong>{t('nickname')}</strong>
+        <input type="text" aria-label={t('nickname')} maxLength={16} placeholder={t('nicknameHint')} value={draft.nickname}
+          autoComplete="off" onChange={e => update({ nickname: e.target.value })}/>
+      </label>
+      <fieldset>
+        <legend>{t('wish')} <small>{t('optional')}</small></legend>
+        <div className="choices wish-grid">
+          {wishes.map(wish => <button type="button" key={wish} aria-pressed={draft.wish === wish}
+            onClick={() => update({ wish: draft.wish === wish ? '' : wish })}>{t(wish)}</button>)}
+        </div>
+      </fieldset>
+      <div className="note-field">
+        <label htmlFor="note">{t('note')} <small>{t('optional')}</small></label>
+        <textarea id="note" rows={3} maxLength={200} value={draft.note} onChange={e => update({ note: e.target.value })} placeholder={t('noteHint')}/>
+        <span>{draft.note.length} / 200</span>
+      </div>
+    </details>
+    <button disabled={invalid || busy || (scheduled && !draft.time)} className="primary full" type="submit"><Sparkles/>{t('makePrompt')}</button>
+    {draft.delivery === 'chat' && <>
+      <button disabled={invalid || busy} className="text-btn center" type="button" onClick={post}><GiftIcon/>{t('tryLocal')}<ChevronRight/></button>
+      <p className="hint center">{t('localNotice')}</p>
+    </>}
+  </form>
+}
+
+export function CopyArea({ text, label, button, rows, id }: { text: string; label: string; button: string; rows: number; id: string }) {
+  const { t } = useLocale()
+  const [status, set] = useState<'idle' | 'copied' | 'select'>('idle')
+  const area = useRef<HTMLTextAreaElement>(null)
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text)
+      set('copied')
+    } catch {
+      area.current?.focus()
+      area.current?.select()
+      set('select')
+    }
+  }
+  return <>
+    <textarea ref={area} id={id} aria-label={label} className="prompt-text" rows={rows} readOnly value={text}/>
+    <button className="primary full" onClick={copy}>{status === 'copied' ? <><Check/>{t('copied')}</> : <><Copy/>{button}</>}</button>
+    {status === 'select' && <p role="status" className="hint">{t('selectAll')}</p>}
+  </>
+}
+
+export function Prompt({ draft, next }: { draft: Draft; next: () => void }) {
+  const { t, lang } = useLocale()
+  const [text] = useState(() => buildPrompt(draft, lang))
+  const inChat = draft.delivery === 'chat'
+  return <section className="pad prompt">
+    <header className="paper-title">
+      <span className="eyebrow">By Air Mail</span>
+      <h2 id="screen-title">{t('promptTitle')}</h2>
+      <p>{t('promptCopyBody')}</p>
+    </header>
+    <CopyArea id="ai-prompt" text={text} label={t('promptLabel')} button={t('copyPrompt')} rows={6}/>
+    <ol className="steps">
+      <li><strong>{t('stepPaste')}</strong><p>{t('stepPasteBody')}</p></li>
+      <li><strong>{t(inChat ? 'stepOpen' : 'stepAuth')}</strong><p>{t(inChat ? 'stepOpenBody' : 'stepAuthBody')}</p></li>
+    </ol>
+    <button className="secondary full" onClick={next}>{t('import')} <ArrowRight/></button>
+  </section>
+}
+
+function PhotoPicker({ label, id, onChange }: { label: string; id: string; onChange: (f?: File) => void }) {
+  const { t } = useLocale()
+  const [file, set] = useState<File>()
+  const input = useRef<HTMLInputElement>(null)
+  return <div className="upload-box">
+    <input id={id} ref={input} hidden type="file" aria-label={label} accept="image/png,image/jpeg,image/webp" onChange={e => {
+      const f = e.target.files?.[0]
+      if (f) { set(f); onChange(f) }
+    }}/>
+    {file ? <button type="button" aria-label={t('removePhoto',label)} onClick={() => {
+      if (input.current) input.current.value = ''
+      set(undefined)
+      onChange()
+    }}><Check/>{label}<X/></button>
+      : <button type="button" onClick={() => input.current?.click()}><ImagePlus/>{label}</button>}
+  </div>
+}
+
+export function Photos({ photo, wrapping }: { photo: (f?: File) => void; wrapping: (f?: File) => void }) {
+  const { t } = useLocale()
+  return <>
+    <h3>{t('photos')} <small>{t('photoMax')}</small></h3>
+    <div className="uploads">
+      <PhotoPicker id="wrapping" label={t('wrap')} onChange={wrapping}/>
+      <PhotoPicker id="photo" label={t('giftImage')} onChange={photo}/>
+    </div>
+    <p className="hint">{t('imageHint')}</p>
+  </>
+}
+
+export function Import({ submit, prompt, busy }: { submit: (gift: Gift) => Promise<void>; prompt: () => void; busy: boolean }) {
+  const { t, lang } = useLocale()
+  const [text, setText] = useState('')
+  const [file, setFile] = useState<File>()
+  const [photo, setPhoto] = useState<File>()
+  const [wrapping, setWrapping] = useState<File>()
+  const [parsing, parse] = useState(false)
+  const [error, setError] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  function select(item?: File) {
+    setFile(item)
+    setError('')
+    if (input.current) input.current.value = ''
+  }
+  async function receive() {
+    parse(true)
+    setError('')
+    try {
+      if (file && file.size > maxFileSize) throw Error(t('errFile'))
+      const gift = unpack(file ? await file.text() : text, lang)
+      gift.photo = await prepareImage(photo ?? gift.photo, lang)
+      gift.wrapping = await prepareImage(wrapping ?? gift.wrapping, lang)
+      await submit(gift)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('errRead'))
+    } finally { parse(false) }
+  }
+  return <section className="pad import">
+    <header className="paper-title">
+      <span className="eyebrow">Special Delivery</span>
+      <h2 id="screen-title">{t('import')}</h2>
+      <p>{t('importHint')}</p>
+    </header>
+    <input hidden ref={input} type="file" aria-label={t('giftFile')} accept=".json,.txt,application/json,text/plain" onChange={e => select(e.target.files?.[0])}/>
+    <button className="choose-file" onClick={() => input.current?.click()}
+      onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); select(e.dataTransfer.files[0]) }}>
+      {file ? <><Check/>{t('hasFile')}</> : <><FileUp/>{t('selectFile')}<small>{t('fileHint')}</small></>}
+    </button>
+    {file ? <button className="text-btn" onClick={() => select()}>{t('removeFile')}</button>
+      : <label className="paste-area">{t('pasteLabel')}
+        <textarea value={text} rows={3} maxLength={100000} onChange={e => {setText(e.target.value);setError('')}} placeholder={t('pasteHint')}/>
+      </label>}
+    <Photos photo={setPhoto} wrapping={setWrapping}/>
+    {error && <p className="error" role="alert">{error}</p>}
+    <button className="primary full" disabled={parsing || busy || (!file && !text.trim())} onClick={receive}>
+      <MailPlus/>{t(parsing ? 'loading' : 'importButton')}
+    </button>
+    <button className="text-btn center" onClick={prompt}>{t('getPrompt')} <ChevronRight/></button>
+  </section>
+}
+
+export function Guide({ write, first }: { write: () => void; first: () => void }) {
+  const { t } = useLocale()
+  return <section className="pad guide">
+    <header className="paper-title">
+      <Insignia/>
+      <h2 id="screen-title">{t('guideTitle')}</h2>
+    </header>
+    <div className="guide-step"><Feather/><div><h3>{t('guide1')}</h3><p>{t('guideOne')}</p></div></div>
+    <div className="guide-step"><Sparkles/><div><h3>{t('guide2')}</h3><p>{t('guideTwo')}</p></div></div>
+    <div className="guide-step"><GiftIcon/><div><h3>{t('guide3')}</h3><p>{t('guideThree')}</p></div></div>
+    <p className="hint privacy">{t('privacy')}</p>
+    <button className="primary full" onClick={write}><PenLine/>{t('primary')}</button>
+    <button onClick={first} className="text-btn center">{t('viewFirst')} <ChevronRight/></button>
+  </section>
+}

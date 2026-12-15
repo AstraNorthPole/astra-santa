@@ -1,0 +1,81 @@
+import { htmlLang, translator } from './lang.ts'
+import { money, shortDate, type Mail } from './types.ts'
+
+function safe(value: string) {
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    .replaceAll('"','&quot;').replaceAll("'",'&#39;').replaceAll('\n','<br>')
+}
+
+function base64(text: string) {
+  const bytes = new TextEncoder().encode(text)
+  let raw = ''
+  for (let i = 0; i < bytes.length; i += 2048) raw += String.fromCharCode(...bytes.subarray(i, i + 2048))
+  return btoa(raw)
+}
+const lines = (b64: string) => b64.match(/.{1,76}/g)?.join('\r\n') ?? ''
+
+function encodedSubject(text: string) {
+  const words: string[] = []
+  let buf = ''
+  for (const ch of text) {
+    if (base64(buf + ch).length > 56) {
+      words.push(buf)
+      buf = ''
+    }
+    buf += ch
+  }
+  words.push(buf)
+  return words.map(part => '=?UTF-8?B?' + base64(part) + '?=').join('\r\n ')
+}
+
+// An offline, received-message document. No mailbox addresses, remote pixels
+// or sending credentials are involved. All images are MIME parts.
+export function makeEmail(mail: Mail, wrappingJpeg: string, giftJpeg: string) {
+  const lang = mail.language
+  const t = translator(lang)
+  const greeting = t('dear', mail.recipient)
+  const sign = t('merry') + '\n' + mail.sender
+  const budget = t('budget') + ' · ' + money(mail.budget, lang)
+  const used = t('spent') + ' · ' + (mail.spent === null ? t('priceless') : money(mail.spent, lang))
+  const serial = 'Nº ' + mail.serial + ' · ' + shortDate(mail.date, lang)
+  const plain = [serial, greeting, mail.letter, sign, mail.title, t('why'), mail.reason, t('howTo'),
+    ...mail.instructions.map((v,i) => (i + 1) + '. ' + v), budget, used].join('\n\n')
+  const img = (cid: string, alt: string) =>
+    '<img width="440" style="display:block;margin:18px auto;width:100%;max-width:440px;border-radius:6px" src="cid:' + cid + '@santa.invalid" alt="' + safe(alt) + '">'
+  const html = [
+    '<!doctype html><html lang="' + htmlLang(lang) + '"><body style="margin:0;background:#0b1b32;padding:20px 8px">',
+    '<div style="max-width:542px;margin:auto;background:#fff7e6;color:#392e32;padding:24px;font:17px/1.7 Georgia,serif;overflow-wrap:anywhere">',
+    '<div style="text-align:center;color:#912735;letter-spacing:3px;font:14px Arial">NORTH POLE POST</div>',
+    '<p style="text-align:center;font-size:13px">' + safe(serial) + '</p>',
+    img('wrapped', t('wrap')),
+    '<p>' + safe(greeting) + '</p><p>' + safe(mail.letter) + '</p>',
+    '<p style="text-align:right;color:#982731">' + safe(sign) + '</p>',
+    '<h2 style="color:#982731;text-align:center">' + safe(mail.title) + '</h2>',
+    img('unwrapped',mail.title),
+    '<h3>' + safe(t('why')) + '</h3><p>' + safe(mail.reason) + '</p>',
+    '<h3>' + safe(t('howTo')) + '</h3><ol>',
+    ...mail.instructions.map(step => '<li>' + safe(step) + '</li>'),
+    '</ol><p style="font-size:13px;text-align:center">' + safe(budget) + '<br>' + safe(used) + '</p>',
+    '</div></body></html>',
+  ].join('')
+  const part = (id: string, data: string) => {
+    if (!/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+={0,2}$/.test(data)) throw Error(t('errImage'))
+    return [
+      '--north-parts', 'Content-Type: image/jpeg; name="' + id + '.jpg"',
+      'Content-Disposition: inline; filename="' + id + '.jpg"',
+      'Content-ID: <' + id + '@santa.invalid>', 'Content-Transfer-Encoding: base64',
+      '', lines(data.slice(data.indexOf(',') + 1)),
+    ]
+  }
+  return [
+    'From: North Pole Post <letter@santa.invalid>',
+    'Date: ' + new Date(mail.date).toUTCString(),
+    'Subject: ' + encodedSubject(t('emlSubject', mail.sender)),
+    'MIME-Version: 1.0', 'Content-Type: multipart/alternative; boundary="north-letter"', '',
+    '--north-letter', 'Content-Type: text/plain; charset=utf-8','Content-Transfer-Encoding: base64', '', lines(base64(plain)),
+    '--north-letter', 'Content-Type: multipart/related; boundary="north-parts"', '',
+    '--north-parts', 'Content-Type: text/html; charset=utf-8','Content-Transfer-Encoding: base64', '', lines(base64(html)),
+    ...part('wrapped',wrappingJpeg), ...part('unwrapped',giftJpeg),
+    '--north-parts--', '--north-letter--','',
+  ].join('\r\n')
+}

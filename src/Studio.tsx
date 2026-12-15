@@ -1,0 +1,94 @@
+import { useState, type FormEvent } from 'react'
+import { Download, ExternalLink, Gift as GiftIcon } from 'lucide-react'
+import { letters } from './catalog'
+import { CopyArea, Photos } from './Compose'
+import { decode, encode, giftLink, maxBudget, validAmount } from './exchange'
+import { useLocale } from './lang'
+import { prepareImage, saveBlob } from './pictures'
+import type { Gift } from './types'
+
+export function downloadGift(gift: Gift) {
+  saveBlob(new Blob([encode(gift)], { type: 'application/json' }), 'santa.json')
+}
+
+export function Workshop({ seal, hidden }: { seal: (gift: Gift) => void; hidden: boolean }) {
+  const { lang, t } = useLocale()
+  const budget = new URLSearchParams(location.search).get('budget') ?? '500'
+  const [unlimited, setUnlimited] = useState(budget === 'unlimited')
+  const [photo, setPhoto] = useState<File>()
+  const [wrapping, setWrapping] = useState<File>()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function wrap(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    setBusy(true)
+    setError('')
+    const form = new FormData(event.currentTarget)
+    const read = (key: string) => String(form.get(key) ?? '').trim()
+    try {
+      const gift = decode(JSON.stringify({
+        language: lang, recipient: read('recipient'), sender: read('sender'),
+        budget: unlimited ? 'unlimited' : Number(read('budget')),
+        spent: read('spent') ? Number(read('spent')) : null,
+        title: read('title'), letter: read('letter'), reason: read('reason'),
+        instructions: read('instructions').split('\n').map(s => s.trim()).filter(Boolean),
+        art: read('art'),
+      }), lang)
+      gift.photo = await prepareImage(photo, lang)
+      gift.wrapping = await prepareImage(wrapping, lang)
+      seal(gift)
+    } catch (e) { setError(e instanceof Error ? e.message : t('errRead')) }
+    finally { setBusy(false) }
+  }
+  return <form className="pad studio" onSubmit={wrap} id="gift-workshop">
+    <header className="paper-title">
+      <span className="eyebrow">Secret Santa</span>
+      <h2 id={hidden ? undefined : 'screen-title'}>{t('studio')}</h2>
+      <p>{t('studioIntro')}</p>
+      <a className="text-btn center" href="./for-ai/" target="_blank" rel="noreferrer">{t('agentDoc')}<ExternalLink/></a>
+    </header>
+    <div className="form-pair">
+      <label>{t('recipient')}<input id="recipient" name="recipient" maxLength={32} required autoComplete="off"/></label>
+      <label>{t('sender')}<input id="sender" name="sender" maxLength={32} required autoComplete="off" placeholder="Astra"/></label>
+    </div>
+    <div className="form-pair">
+      <label>{t('budget')} · CNY<input id="budget" name="budget" type="number" min="0" max={maxBudget} required={!unlimited}
+        disabled={unlimited} defaultValue={validAmount(Number(budget)) ? Number(budget) : 500}/></label>
+      <label>{t('spent')} · CNY<input id="spent" name="spent" type="number" placeholder={t('optional')} min="0" max={maxBudget}/></label>
+    </div>
+    <label className="check"><input id="unlimited" type="checkbox" checked={unlimited} onChange={e => setUnlimited(e.target.checked)}/>{t('limitless')}</label>
+    <label>{t('giftName')}<input id="title" name="title" maxLength={72} required/></label>
+    <label>{t('letterLabel')}<textarea id="letter" name="letter" rows={6} required maxLength={3000} placeholder={t('bodyHint')}/></label>
+    <label>{t('why')}<textarea id="reason" name="reason" rows={3} required maxLength={600}/></label>
+    <label>{t('directions')}<textarea id="instructions" name="instructions" rows={2} required maxLength={1404}/></label>
+    <label>{t('artwork')}
+      <select id="art" name="art">
+        <option value="ticket">{t('ticket')}</option>
+        {Object.entries(letters[lang]).map(([key, [title]]) =>
+          <option value={key} key={key}>{title} · {key}</option>)}
+      </select>
+    </label>
+    <Photos photo={setPhoto} wrapping={setWrapping}/>
+    {error && <p role="alert" className="error">{error}</p>}
+    <button className="primary full" type="submit" id="wrap-gift" disabled={busy}><GiftIcon/>{t(busy ? 'loading' : 'seal')}</button>
+  </form>
+}
+
+export function Sealed({ gift }: { gift: Gift }) {
+  const { t } = useLocale()
+  const link = giftLink(gift)
+  return <section className="pad sealed">
+    <header className="paper-title">
+      <span className="eyebrow">North Pole Post</span>
+      <h2 id="screen-title">{t('linkTitle')}</h2>
+      <p>{t('linkPrivacy')}</p>
+    </header>
+    <img src={gift.wrapping ?? './art/parcel.webp'} alt={t('wrap')}/>
+    {link ? <CopyArea id="gift-link" label={t('linkLabel')} text={link} button={t('copyLink')} rows={3}/>
+      : <p className="hint">{t('large')}</p>}
+    <button id="download-gift" className={(link ? 'secondary' : 'primary') + ' full'} onClick={() => downloadGift(gift)}>
+      <Download/>{t('downloadGift')}
+    </button>
+  </section>
+}
