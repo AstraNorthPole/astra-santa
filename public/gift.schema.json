@@ -15,6 +15,7 @@
   ],
   "properties": {
     "language": {
+      "description": "Language of the site and fallback labels.",
       "type": "string",
       "enum": [
         "en",
@@ -22,6 +23,11 @@
         "ja",
         "zh"
       ]
+    },
+    "letterLanguage": {
+      "type": "string",
+      "description": "Actual language of the title, letter, reason and instructions. Use a language tag with optional script and region, e.g. fr, pt-BR, ar or zh-Hant. When present, include a greeting and closing in the letter. The site adds the sender. When omitted, the site also supplies the greeting and closing.",
+      "pattern": "^[a-zA-Z]{2,3}(?:-[a-zA-Z]{4})?(?:-(?:[a-zA-Z]{2}|[0-9]{3}))?$"
     },
     "recipient": {
       "type": "string",

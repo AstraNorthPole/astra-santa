@@ -1,5 +1,5 @@
 import { artKeys } from './catalog.ts'
-import { site, translator, validLang, type Lang } from './lang.ts'
+import { languageTag, site, translator, validLang, type Lang } from './lang.ts'
 import type { Gift } from './types.ts'
 
 export const maxFileSize = 10 * 1024 * 1024
@@ -31,6 +31,11 @@ export function decode(text: string, lang: Lang = 'en'): Gift {
     return str
   }
   const { budget, instructions, spent = null } = obj
+  // Tolerate assistants that put a content locale in the legacy UI field.
+  const letterLanguage = obj.letterLanguage === undefined
+    ? validLang(obj.language) ? undefined : languageTag(obj.language)
+    : languageTag(obj.letterLanguage)
+  if (obj.letterLanguage !== undefined && !letterLanguage) throw Error(t('errLanguage'))
   if (budget !== 'unlimited' && !validAmount(budget)) throw Error(t('errBudget'))
   if (spent !== null && (!validAmount(spent) || (budget !== 'unlimited' && spent > budget))) throw Error(t('errSpent'))
   if (!Array.isArray(instructions) || !instructions.length || instructions.length > 5) throw Error(t('errSteps'))
@@ -42,6 +47,7 @@ export function decode(text: string, lang: Lang = 'en'): Gift {
   }
   return {
     language: validLang(obj.language) ? obj.language : lang,
+    letterLanguage,
     sender: field(obj.sender, t('sender'), 32),
     recipient: field(obj.recipient, t('recipient'), 32),
     title: field(obj.title, t('giftName'), 72),
@@ -55,8 +61,8 @@ export function decode(text: string, lang: Lang = 'en'): Gift {
 }
 
 export function encode(gift: Gift, compact = false) {
-  const { language, sender, recipient, title, letter, reason, instructions, budget, spent, art, photo, wrapping } = gift
-  return JSON.stringify({ language, sender, recipient, title, letter, reason, instructions, budget, spent, art, photo, wrapping }, null, compact ? 0 : 2)
+  const { language, letterLanguage, sender, recipient, title, letter, reason, instructions, budget, spent, art, photo, wrapping } = gift
+  return JSON.stringify({ language, letterLanguage, sender, recipient, title, letter, reason, instructions, budget, spent, art, photo, wrapping }, null, compact ? 0 : 2)
 }
 
 // Use an open, reproducible fragment format. It hides spoilers from the preview,
@@ -71,7 +77,20 @@ export function giftLink(gift: Gift, root = site) {
 }
 
 export function unpack(text: string, lang: Lang) {
-  const trimmed = text.trim()
+  let trimmed = text.trim()
+  // Assistants often put one sealed URL inside a sentence or Markdown link.
+  // Only extract our own format. Never visit any links in a pasted reply.
+  if (trimmed.length <= 100_000 && !trimmed.startsWith('{') && !/\x60{3}(?:json)?\s*\{/i.test(trimmed)) {
+    const start = trimmed.indexOf(site)
+    if (start >= 0) {
+      const rest = trimmed.slice(start + site.length)
+      const wrapped = /^(?:\?lang=[a-z]{2})?#gift=[\w-]+(?=$|[\s)\]>.,!。！）»”])/.exec(rest)
+      if (wrapped) {
+        if (trimmed.indexOf('#gift=') !== trimmed.lastIndexOf('#gift=')) throw Error(translator(lang)('errLink'))
+        trimmed = site + wrapped[0]
+      }
+    }
+  }
   if (!/^(?:https?:\/\/[^\s#]+)?#gift=/.test(trimmed)) return decode(trimmed, lang)
   const t = translator(lang)
   const fragment = trimmed.slice(trimmed.indexOf('#gift=') + 6)

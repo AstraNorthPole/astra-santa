@@ -13,6 +13,17 @@ export const validLang = (value: unknown): value is Lang => typeof value === 'st
 export const Locale = createContext<Lang>('en')
 export const htmlLang = (lang: Lang) => lang === 'zh' ? 'zh-CN' : lang
 
+// Accept language, optional script and optional region. Never put free-form
+// input in markup or MIME headers. Preference names are for the AI only.
+export function languageTag(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !/^[a-z]{2,3}(?:-[a-z]{4})?(?:-(?:[a-z]{2}|[0-9]{3}))?$/i.test(value)) return
+  try { return Intl.getCanonicalLocales(value)[0] }
+  catch { return undefined }
+}
+
+export const contentLang = (item: { language: Lang; letterLanguage?: string }) =>
+  languageTag(item.letterLanguage) ?? htmlLang(item.language)
+
 export function initialLang() {
   const value = new URLSearchParams(location.search).get('lang')
   if (validLang(value)) return value

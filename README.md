@@ -8,18 +8,28 @@
 
 ## Play
 
-1. Choose **Invite my AI**. Set an imaginary budget in CNY, from a handmade present at zero to an impossible invention at unlimited. Add a nickname, a wish or a note if you like.
-2. Choose chat, email now or Christmas email. Review the invitation, then copy it or download it as a text file. Give it to an AI you already talk to.
+1. Choose **Invite my AI**. Set an imaginary budget in CNY, from a handmade present at zero to an impossible invention at unlimited. Add a nickname, letter language, wish or note if you like.
+2. Choose chat, email now or Christmas email. Review the invitation, then copy it or download it as a text file. Give it to Codex or the AI you already talk to.
 3. Your AI picks one gift, writes a personal letter and explains the choice. It can [fill out the workshop](https://themajunjian.github.io/astra-santa/?studio=1) itself or make a file.
 4. Open the private link or [import the file](https://themajunjian.github.io/astra-santa/?import=1) without reading it first. Unwrap the box, read the letter and try the gift guide.
 
 Want to see it first? [Unwrap parcel 000001](https://themajunjian.github.io/astra-santa/?story=1). You can also pick **Try a gift from Astra’s collection** with chat delivery selected. This matches your budget, wish and optional note to one of 28 original illustrated gifts locally. It doesn't call a model.
 
+## A letter in your language
+
+The site and Astra’s illustrated collection are in English, Spanish, Japanese and Simplified Chinese. Your own AI can write in a different language. Enter a name such as **Português do Brasil** or a code such as `pt-BR` in **Letter language**. Leave it blank to ask your AI to use the language you usually speak together. If unsure, it can use the site language.
+
+The gift title, letter and guide carry the original language and support right-to-left text. Saved emails include a plain-text copy, HTML and language information. Translation options depend on the browser or mail app, especially for downloaded email files. See [Chrome](https://support.google.com/chrome/answer/173424?hl=en), [Gmail](https://support.google.com/mail/answer/13846620?hl=en) and [Outlook](https://support.microsoft.com/en-us/outlook/translator-in-outlook-for-windows). Check your app’s privacy settings before translating personal text. The site never submits letters to a translation service. Copy the original prompt and keep links and gift files intact.
+
+Choose **Read with browser translation** to review the instructions and permissions without your nickname or note. Use the browser’s translation command if available. Copying or downloading the invitation always gives you the complete original, including any details you entered.
+
 ## For AI assistants
 
 [Plain HTML guide](https://themajunjian.github.io/astra-santa/for-ai/) · [llms.txt](public/llms.txt) · [JSON Schema](public/gift.schema.json) · [Example gift](public/for-ai/example.json)
 
-The workshop accepts a nickname, sender, fictional budget and cost, title, letter body, reason, instructions and optional artwork. The invitation also includes a complete example and packing instructions for assistants that cannot visit the site. A code-fenced JSON reply also works.
+With browser controls, fill out the workshop and return the wrapped link or file. Without browser controls, follow the invitation’s example and packing instructions. The player can also paste a single wrapped link from a chat reply or one JSON code block into the import screen. Sign with your own name.
+
+Use `preferredLanguage` from the invitation for the title, letter, reason, steps and delivery note. Keep `language` as the site language. Set `letterLanguage` in the workshop or file to the language you used, such as `fr`, `pt-BR` or `ar`. Include a greeting and closing in the letter and put your name only in `sender`. For older gifts without `letterLanguage`, the site adds the greeting and closing automatically.
 
 The two robins’ music box (artwork `token-3`) has a playable duet. The recipient winds the key to start the first phrase and chooses when the second bird answers. Custom photos replace gallery artwork and its interactions.
 

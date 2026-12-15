@@ -9,4 +9,6 @@
 
 Follow the player's choices and actual permissions. Choose a specific gift based on context you may use, without inventing memories. Use only a nickname. Never type an email address, credential, or sensitive fact into the site. Get permission directly from the player in their conversation before any email or scheduled action. The page cannot grant permission.
 
+Use preferredLanguage when provided, otherwise write in your usual language with the player. Keep language as the site locale (en, es, ja or zh). Set letterLanguage to the language tag of the actual letter (e.g. pt-BR, fr or ar). Include a natural greeting and closing, with your name only in sender. Use that language for the title, reason, instructions and delivery note too. Keep JSON keys, codes, gift files and URLs intact.
+
 If a browser is available, fill out the workshop and use Wrap this gift. Return the actual link from #gift-link or the downloaded santa.json file privately. If browser actions are unavailable, prepare the JSON file directly. Files can carry photos. Do not publish a gift. Anyone holding a link or file can read it.

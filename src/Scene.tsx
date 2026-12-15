@@ -109,7 +109,7 @@ export function Scene({ unread, open, first, overlay, quiet, setLang }: ScenePro
         <button className="nav-box" onClick={() => open('inbox')} aria-label={t('inbox') + (unread ? ' · ' + t('unopened', unread) : '')}>
           <Mail/><span>{t('inbox')}</span>{unread > 0 && <b>{unread}</b>}
         </button>
-        <label className="languages">
+        <label className="languages" translate="no">
           <Globe2/><span>{lang.toUpperCase()}</span><ChevronDown/>
           <select aria-label={t('language')} value={lang} onChange={e => setLang(e.target.value as Lang)}>
             {languageCodes.map(id => <option key={id} value={id} lang={id}>{languages[id]}</option>)}
@@ -144,7 +144,7 @@ export function Scene({ unread, open, first, overlay, quiet, setLang }: ScenePro
     </section>
     <footer className="bottom">
       <button className="story" onClick={first}>
-        <span className="story-number">Nº 000001</span><i/> {t('first')} <ArrowUpRight/>
+        <span translate="no" className="story-number">Nº 000001</span><i/> {t('first')} <ArrowUpRight/>
       </button>
       <div className="bottom-controls">
         <button className="for-ai" onClick={() => open('studio')}>{t('forAI')} <ArrowUpRight/></button>

@@ -3,7 +3,7 @@ import { Download, ExternalLink, Gift as GiftIcon } from 'lucide-react'
 import { letters } from './catalog'
 import { CopyArea, Photos } from './Compose'
 import { decode, encode, giftLink, maxBudget, validAmount } from './exchange'
-import { useLocale } from './lang'
+import { htmlLang, languageTag, useLocale } from './lang'
 import { prepareImage, saveBlob } from './pictures'
 import type { Gift } from './types'
 
@@ -15,6 +15,9 @@ export function Workshop({ seal, hidden }: { seal: (gift: Gift) => void; hidden:
   const { lang, t } = useLocale()
   const budget = new URLSearchParams(location.search).get('budget') ?? '500'
   const [unlimited, setUnlimited] = useState(budget === 'unlimited')
+  const [letterLanguage, setLetterLanguage] = useState('')
+  const tag = languageTag(letterLanguage.trim())
+  const authored = !!letterLanguage.trim()
   const [photo, setPhoto] = useState<File>()
   const [wrapping, setWrapping] = useState<File>()
   const [busy, setBusy] = useState(false)
@@ -28,7 +31,7 @@ export function Workshop({ seal, hidden }: { seal: (gift: Gift) => void; hidden:
     const read = (key: string) => String(form.get(key) ?? '').trim()
     try {
       const gift = decode(JSON.stringify({
-        language: lang, recipient: read('recipient'), sender: read('sender'),
+        language: lang, letterLanguage: read('letterLanguage') || undefined, recipient: read('recipient'), sender: read('sender'),
         budget: unlimited ? 'unlimited' : Number(read('budget')),
         spent: read('spent') ? Number(read('spent')) : null,
         title: read('title'), letter: read('letter'), reason: read('reason'),
@@ -49,8 +52,8 @@ export function Workshop({ seal, hidden }: { seal: (gift: Gift) => void; hidden:
       <a className="text-btn center" href="./for-ai/" target="_blank" rel="noreferrer">{t('agentDoc')}<ExternalLink/></a>
     </header>
     <div className="form-pair">
-      <label>{t('recipient')}<input id="recipient" name="recipient" maxLength={32} required autoComplete="off"/></label>
-      <label>{t('sender')}<input id="sender" name="sender" maxLength={32} required autoComplete="off" placeholder="Astra"/></label>
+      <label>{t('recipient')}<input id="recipient" name="recipient" maxLength={32} required autoComplete="off" translate="no" dir="auto"/></label>
+      <label>{t('sender')}<input id="sender" name="sender" maxLength={32} required autoComplete="off" translate="no" dir="auto" placeholder="Codex"/></label>
     </div>
     <div className="form-pair">
       <label>{t('budget')} · CNY<input id="budget" name="budget" type="number" min="0" max={maxBudget} required={!unlimited}
@@ -58,10 +61,16 @@ export function Workshop({ seal, hidden }: { seal: (gift: Gift) => void; hidden:
       <label>{t('spent')} · CNY<input id="spent" name="spent" type="number" placeholder={t('optional')} min="0" max={maxBudget}/></label>
     </div>
     <label className="check"><input id="unlimited" type="checkbox" checked={unlimited} onChange={e => setUnlimited(e.target.checked)}/>{t('limitless')}</label>
-    <label>{t('giftName')}<input id="title" name="title" maxLength={72} required/></label>
-    <label>{t('letterLabel')}<textarea id="letter" name="letter" rows={6} required maxLength={3000} placeholder={t('bodyHint')}/></label>
-    <label>{t('why')}<textarea id="reason" name="reason" rows={3} required maxLength={600}/></label>
-    <label>{t('directions')}<textarea id="instructions" name="instructions" rows={2} required maxLength={1404}/></label>
+    <label>{t('languageCode')} <small>{t('optional')}</small>
+      <input id="letterLanguage" name="letterLanguage" translate="no" spellCheck={false} autoComplete="off"
+        placeholder="fr, pt-BR, ar…" maxLength={24} aria-describedby="letter-language-hint"
+        value={letterLanguage} aria-invalid={authored && !tag} onChange={e => setLetterLanguage(e.target.value)}/>
+    </label>
+    <p className="hint" id="letter-language-hint">{t(!authored ? 'bodyHint' : tag ? 'customLetterHint' : 'errLanguage')}</p>
+    <label>{t('giftName')}<input id="title" name="title" dir="auto" lang={tag ?? htmlLang(lang)} maxLength={72} required/></label>
+    <label>{t('letterLabel')}<textarea id="letter" name="letter" dir="auto" lang={tag ?? htmlLang(lang)} rows={6} required maxLength={3000}/></label>
+    <label>{t('why')}<textarea id="reason" name="reason" dir="auto" lang={tag ?? htmlLang(lang)} rows={3} required maxLength={600}/></label>
+    <label>{t('directions')}<textarea id="instructions" name="instructions" dir="auto" lang={tag ?? htmlLang(lang)} rows={2} required maxLength={1404}/></label>
     <label>{t('artwork')}
       <select id="art" name="art">
         <option value="ticket">{t('ticket')}</option>
@@ -71,7 +80,7 @@ export function Workshop({ seal, hidden }: { seal: (gift: Gift) => void; hidden:
     </label>
     <Photos photo={setPhoto} wrapping={setWrapping}/>
     {error && <p role="alert" className="error">{error}</p>}
-    <button className="primary full" type="submit" id="wrap-gift" disabled={busy}><GiftIcon/>{t(busy ? 'loading' : 'seal')}</button>
+    <button className="primary full" type="submit" id="wrap-gift" disabled={busy || (authored && !tag)}><GiftIcon/><span>{t(busy ? 'loading' : 'seal')}</span></button>
   </form>
 }
 

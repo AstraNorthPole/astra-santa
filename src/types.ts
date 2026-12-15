@@ -9,16 +9,20 @@ export type Delivery = typeof deliveryOptions[number]
 
 export interface Draft {
   nickname: string
+  preferredLanguage: string
   budget: Budget
   wish: Wish | ''
   note: string
   delivery: Delivery
   time: string
 }
-export const blankDraft: Draft = { nickname: '', budget: 500, wish: '', note: '', delivery: 'chat', time: '09:00' }
+export const blankDraft: Draft = { nickname: '', preferredLanguage: '', budget: 500, wish: '', note: '', delivery: 'chat', time: '09:00' }
 
 export interface Gift {
   language: Lang
+  // If present, the author supplies the complete greeting, letter and closing.
+  // The surrounding interface can still use one of our four translations.
+  letterLanguage?: string
   recipient: string
   sender: string
   budget: Budget

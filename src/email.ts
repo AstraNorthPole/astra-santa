@@ -1,4 +1,4 @@
-import { htmlLang, translator } from './lang.ts'
+import { contentLang, dictionaries, htmlLang, translator, validLang } from './lang.ts'
 import { money, shortDate, type Mail } from './types.ts'
 
 function safe(value: string) {
@@ -31,31 +31,37 @@ function encodedSubject(text: string) {
 // An offline, received-message document. No mailbox addresses, remote pixels
 // or sending credentials are involved. All images are MIME parts.
 export function makeEmail(mail: Mail, wrappingJpeg: string, giftJpeg: string) {
-  const lang = mail.language
+  const written = contentLang(mail)
+  const base = written.split('-')[0]
+  const lang = validLang(base) ? base : mail.language
+  const labels = htmlLang(lang)
   const t = translator(lang)
-  const greeting = t('dear', mail.recipient)
-  const sign = t('merry') + '\n' + mail.sender
+  const greeting = mail.letterLanguage ? '' : t('dear', mail.recipient)
+  const sign = mail.letterLanguage ? mail.sender : t('merry') + '\n' + mail.sender
+  const name = (text: string) => '<bdi translate="no" dir="auto">' + safe(text) + '</bdi>'
+  const [before, after] = dictionaries[lang].dear.split('{0}')
   const budget = t('budget') + ' · ' + money(mail.budget, lang)
   const used = t('spent') + ' · ' + (mail.spent === null ? t('priceless') : money(mail.spent, lang))
   const serial = 'Nº ' + mail.serial + ' · ' + shortDate(mail.date, lang)
   const plain = [serial, greeting, mail.letter, sign, mail.title, t('why'), mail.reason, t('howTo'),
-    ...mail.instructions.map((v,i) => (i + 1) + '. ' + v), budget, used].join('\n\n')
+    ...mail.instructions.map((v,i) => (i + 1) + '. ' + v), budget, used].filter(Boolean).join('\n\n')
   const img = (cid: string, alt: string) =>
     '<img width="440" style="display:block;margin:18px auto;width:100%;max-width:440px;border-radius:6px" src="cid:' + cid + '@santa.invalid" alt="' + safe(alt) + '">'
   const html = [
-    '<!doctype html><html lang="' + htmlLang(lang) + '"><body style="margin:0;background:#0b1b32;padding:20px 8px">',
+    '<!doctype html><html lang="' + written + '"><head><meta charset="utf-8"></head><body lang="' + written + '" translate="yes" style="margin:0;background:#0b1b32;padding:20px 8px">',
     '<div style="max-width:542px;margin:auto;background:#fff7e6;color:#392e32;padding:24px;font:17px/1.7 Georgia,serif;overflow-wrap:anywhere">',
-    '<div style="text-align:center;color:#912735;letter-spacing:3px;font:14px Arial">NORTH POLE POST</div>',
-    '<p style="text-align:center;font-size:13px">' + safe(serial) + '</p>',
+    '<div lang="en" translate="no" style="text-align:center;color:#912735;letter-spacing:3px;font:14px Arial">NORTH POLE POST</div>',
+    '<p lang="' + labels + '" style="text-align:center;font-size:13px">' + safe(serial) + '</p>',
     img('wrapped', t('wrap')),
-    '<p>' + safe(greeting) + '</p><p>' + safe(mail.letter) + '</p>',
-    '<p style="text-align:right;color:#982731">' + safe(sign) + '</p>',
-    '<h2 style="color:#982731;text-align:center">' + safe(mail.title) + '</h2>',
+    greeting ? '<p>' + safe(before) + name(mail.recipient) + safe(after) + '</p>' : '',
+    '<p dir="auto">' + safe(mail.letter) + '</p>',
+    '<p style="text-align:right;color:#982731">' + (greeting ? safe(t('merry')) + '<br>' : '') + name(mail.sender) + '</p>',
+    '<h2 dir="auto" style="color:#982731;text-align:center">' + safe(mail.title) + '</h2>',
     img('unwrapped',mail.title),
-    '<h3>' + safe(t('why')) + '</h3><p>' + safe(mail.reason) + '</p>',
-    '<h3>' + safe(t('howTo')) + '</h3><ol>',
-    ...mail.instructions.map(step => '<li>' + safe(step) + '</li>'),
-    '</ol><p style="font-size:13px;text-align:center">' + safe(budget) + '<br>' + safe(used) + '</p>',
+    '<h3 lang="' + labels + '">' + safe(t('why')) + '</h3><p dir="auto">' + safe(mail.reason) + '</p>',
+    '<h3 lang="' + labels + '">' + safe(t('howTo')) + '</h3><ol dir="auto">',
+    ...mail.instructions.map(step => '<li dir="auto">' + safe(step) + '</li>'),
+    '</ol><p lang="' + labels + '" style="font-size:13px;text-align:center">' + safe(budget) + '<br>' + safe(used) + '</p>',
     '</div></body></html>',
   ].join('')
   const part = (id: string, data: string) => {
@@ -71,10 +77,10 @@ export function makeEmail(mail: Mail, wrappingJpeg: string, giftJpeg: string) {
     'From: North Pole Post <letter@santa.invalid>',
     'Date: ' + new Date(mail.date).toUTCString(),
     'Subject: ' + encodedSubject(t('emlSubject', mail.sender)),
-    'MIME-Version: 1.0', 'Content-Type: multipart/alternative; boundary="north-letter"', '',
-    '--north-letter', 'Content-Type: text/plain; charset=utf-8','Content-Transfer-Encoding: base64', '', lines(base64(plain)),
+    'MIME-Version: 1.0', 'Content-Language: ' + written, 'Content-Type: multipart/alternative; boundary="north-letter"', '',
+    '--north-letter', 'Content-Type: text/plain; charset=utf-8', 'Content-Language: ' + written, 'Content-Transfer-Encoding: base64', '', lines(base64(plain)),
     '--north-letter', 'Content-Type: multipart/related; boundary="north-parts"', '',
-    '--north-parts', 'Content-Type: text/html; charset=utf-8','Content-Transfer-Encoding: base64', '', lines(base64(html)),
+    '--north-parts', 'Content-Type: text/html; charset=utf-8', 'Content-Language: ' + written, 'Content-Transfer-Encoding: base64', '', lines(base64(html)),
     ...part('wrapped',wrappingJpeg), ...part('unwrapped',giftJpeg),
     '--north-parts--', '--north-letter--','',
   ].join('\r\n')

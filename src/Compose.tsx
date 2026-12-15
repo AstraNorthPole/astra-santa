@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
-import { ArrowRight, Check, ChevronDown, ChevronRight, Clock3, Copy, Download, Feather, FileUp, Gift as GiftIcon, ImagePlus, MailPlus, PenLine, Sparkles, X } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, ChevronRight, Clock3, Copy, Download, Feather, FileUp, Gift as GiftIcon, ImagePlus, Languages, MailPlus, PenLine, Sparkles, X } from 'lucide-react'
 import { budgets, deliveryOptions, money, wishes, type Budget, type Draft, type Gift } from './types'
 import { maxFileSize, unpack, validAmount } from './exchange'
-import { buildPrompt, christmas } from './prompt'
+import { buildInvitation, christmas } from './prompt'
 import { prepareImage, saveBlob } from './pictures'
 import { Insignia } from './Scene'
 import { useLocale } from './lang'
@@ -69,13 +69,20 @@ export function Compose({ draft, change, post, external, busy }: ComposeProps) {
       </div>}
       <p className="hint">{t(scheduled ? 'scheduleNotice' : draft.delivery === 'chat' ? 'chatNotice' : 'emailNotice')}</p>
     </fieldset>
-    <details className="add-note" open={draft.nickname || draft.wish || draft.note ? true : undefined}>
+    <details className="add-note" open={draft.nickname || draft.preferredLanguage || draft.wish || draft.note ? true : undefined}>
       <summary><Feather/>{t('context')}<ChevronDown/></summary>
       <label className="inline-field">
         <strong>{t('nickname')}</strong>
         <input type="text" aria-label={t('nickname')} maxLength={16} placeholder={t('nicknameHint')} value={draft.nickname}
-          autoComplete="off" onChange={e => update({ nickname: e.target.value })}/>
+          translate="no" dir="auto" autoComplete="off" onChange={e => update({ nickname: e.target.value })}/>
       </label>
+      <div className="preferred-language">
+        <label htmlFor="preferred-language">{t('preferredLanguage')} <small>{t('optional')}</small></label>
+        <input id="preferred-language" aria-label={t('preferredLanguage')} aria-describedby="language-help"
+          maxLength={48} autoComplete="off" dir="auto" placeholder={t('languageHint')}
+          value={draft.preferredLanguage} onChange={e => update({ preferredLanguage: e.target.value })}/>
+        <p id="language-help" className="hint">{t('languageHelp')}</p>
+      </div>
       <fieldset>
         <legend>{t('wish')} <small>{t('optional')}</small></legend>
         <div className="choices wish-grid">
@@ -85,7 +92,7 @@ export function Compose({ draft, change, post, external, busy }: ComposeProps) {
       </fieldset>
       <div className="note-field">
         <label htmlFor="note">{t('note')} <small>{t('optional')}</small></label>
-        <textarea id="note" rows={3} maxLength={200} value={draft.note} onChange={e => update({ note: e.target.value })} placeholder={t('noteHint')}/>
+        <textarea id="note" rows={3} dir="auto" maxLength={200} value={draft.note} onChange={e => update({ note: e.target.value })} placeholder={t('noteHint')}/>
         <span>{draft.note.length} / 200</span>
       </div>
     </details>
@@ -112,15 +119,19 @@ export function CopyArea({ text, label, button, rows, id }: { text: string; labe
     }
   }
   return <>
-    <textarea ref={area} id={id} aria-label={label} className="prompt-text" rows={rows} readOnly value={text}/>
-    <button className="primary full" onClick={copy}>{status === 'copied' ? <><Check/>{t('copied')}</> : <><Copy/>{button}</>}</button>
+    <textarea ref={area} id={id} aria-label={label} className="prompt-text notranslate" translate="no" spellCheck={false} rows={rows} readOnly value={text}/>
+    {/* Translators can replace bare text nodes. Keep a stable sibling for the changing icon. */}
+    <button className="primary full" onClick={copy}>
+      {status === 'copied' ? <Check/> : <Copy/>}<span>{status === 'copied' ? t('copied') : button}</span>
+    </button>
     {status === 'select' && <p role="status" className="hint">{t('selectAll')}</p>}
   </>
 }
 
 export function Prompt({ draft, next }: { draft: Draft; next: () => void }) {
   const { t, lang } = useLocale()
-  const [text] = useState(() => buildPrompt(draft, lang))
+  const [{ text, review }] = useState(() => buildInvitation(draft, lang))
+  const [reading, setReading] = useState(false)
   const inChat = draft.delivery === 'chat'
   return <section className="pad prompt">
     <header className="paper-title">
@@ -132,6 +143,13 @@ export function Prompt({ draft, next }: { draft: Draft; next: () => void }) {
     <button type="button" className="text-btn center" onClick={() => {
       saveBlob(new Blob([text], { type: 'text/plain;charset=utf-8' }), 'santa-invitation-' + lang + '.txt')
     }}><Download/>{t('savePrompt')}</button>
+    <details className="add-note prompt-review" onToggle={event => setReading(event.currentTarget.open)}>
+      <summary><Languages/>{t('reviewPrompt')}<ChevronDown/></summary>
+      {reading && <div translate="yes">
+        <p className="hint">{t('reviewHelp')}</p>
+        {review.map((part, i) => <p key={i}>{part}</p>)}
+      </div>}
+    </details>
     <ol className="steps">
       <li><strong>{t('stepPaste')}</strong><p>{t('stepPasteBody')}</p></li>
       <li><strong>{t(inChat ? 'stepOpen' : 'stepAuth')}</strong><p>{t(inChat ? 'stepOpenBody' : 'stepAuthBody')}</p></li>
@@ -153,8 +171,8 @@ function PhotoPicker({ label, id, onChange }: { label: string; id: string; onCha
       if (input.current) input.current.value = ''
       set(undefined)
       onChange()
-    }}><Check/>{label}<X/></button>
-      : <button type="button" onClick={() => input.current?.click()}><ImagePlus/>{label}</button>}
+    }}><Check/><span>{label}</span><X/></button>
+      : <button type="button" onClick={() => input.current?.click()}><ImagePlus/><span>{label}</span></button>}
   </div>
 }
 
@@ -206,16 +224,17 @@ export function Import({ submit, prompt, busy }: { submit: (gift: Gift) => Promi
     <input hidden ref={input} type="file" aria-label={t('giftFile')} accept=".json,.txt,application/json,text/plain" onChange={e => select(e.target.files?.[0])}/>
     <button className="choose-file" onClick={() => input.current?.click()}
       onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); select(e.dataTransfer.files[0]) }}>
-      {file ? <><Check/>{t('hasFile')}</> : <><FileUp/>{t('selectFile')}<small>{t('fileHint')}</small></>}
+      {file ? <Check/> : <FileUp/>}<span>{t(file ? 'hasFile' : 'selectFile')}</span>
+      {!file && <small>{t('fileHint')}</small>}
     </button>
     {file ? <button className="text-btn" onClick={() => select()}>{t('removeFile')}</button>
       : <label className="paste-area">{t('pasteLabel')}
-        <textarea value={text} rows={3} maxLength={100000} onChange={e => {setText(e.target.value);setError('')}} placeholder={t('pasteHint')}/>
+        <textarea value={text} rows={3} translate="no" className="notranslate" spellCheck={false} maxLength={100000} onChange={e => {setText(e.target.value);setError('')}} placeholder={t('pasteHint')}/>
       </label>}
     <Photos photo={setPhoto} wrapping={setWrapping}/>
     {error && <p className="error" role="alert">{error}</p>}
     <button className="primary full" disabled={parsing || busy || (!file && !text.trim())} onClick={receive}>
-      <MailPlus/>{t(parsing ? 'loading' : 'importButton')}
+      <MailPlus/><span>{t(parsing ? 'loading' : 'importButton')}</span>
     </button>
     <button className="text-btn center" onClick={prompt}>{t('getPrompt')} <ChevronRight/></button>
   </section>
@@ -232,6 +251,7 @@ export function Guide({ write, first }: { write: () => void; first: () => void }
     <div className="guide-step"><Sparkles/><div><h3>{t('guide2')}</h3><p>{t('guideTwo')}</p></div></div>
     <div className="guide-step"><GiftIcon/><div><h3>{t('guide3')}</h3><p>{t('guideThree')}</p></div></div>
     <p className="hint privacy">{t('privacy')}</p>
+    <p className="hint">{t('translationHelp')}</p>
     <button className="primary full" onClick={write}><PenLine/>{t('primary')}</button>
     <button onClick={first} className="text-btn center">{t('viewFirst')} <ChevronRight/></button>
   </section>

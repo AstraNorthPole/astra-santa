@@ -95,11 +95,17 @@ input[disabled]{opacity:.45}
 .add-note[open] summary svg:last-child{transform:rotate(180deg)}
 .inline-field{display:flex;align-items:center;gap:16px;margin:9px 0 16px}
 .inline-field strong{flex:none}
+.preferred-language{margin:12px 0 18px}
+.preferred-language input{margin-top:6px}
+.preferred-language .hint{margin:6px 0 0}
 .note-field{position:relative;margin:0 0 15px}
 .note-field textarea{margin-top:7px;padding-bottom:22px}
 .note-field span{color:#7d705d;font-size:12px;position:absolute;right:16px;bottom:7px;line-height:1}
 .prompt-text{font-size:14px;color:#4a4650;line-height:1.62;scrollbar-width:thin;scrollbar-color:#bd9772 transparent;overflow-wrap:anywhere}
 .prompt .text-btn{margin-top:3px}
+.prompt-review{font-size:14px}
+.prompt-review summary{padding-block:8px}
+.prompt-review p{margin:0 0 14px;line-height:1.6}
 .steps{padding:0;margin:10px 0 0;list-style:none;counter-reset:steps}
 .steps li{counter-increment:steps;position:relative;padding-left:40px;margin-top:15px}
 .steps li:before{
@@ -217,7 +223,7 @@ input[disabled]{opacity:.45}
 .overlay .read h2{font-size:clamp(28px,2.8vw,38px);line-height:1.06;max-width:100%;color:#402e29}
 .read aside .text-btn,.annual{min-height:38px;text-align:center;color:var(--red);font-size:13px}
 .read aside .wind{min-height:40px;font-size:14px;padding:7px 18px;margin-top:4px}
-.wind span{font:18px/1 Georgia,serif}
+.wind span[aria-hidden]{font:18px/1 Georgia,serif}
 .annual{color:#754913}
 .read article{min-width:0;display:flex;flex-direction:column;padding:44px clamp(32px,4.1vw,61px) 27px;background:linear-gradient(90deg,#b3976a21,#fff0 4%)}
 .letterhead{color:#855b31;justify-content:flex-start;font:600 13px var(--number);letter-spacing:.14em;margin-right:12px}
@@ -225,14 +231,14 @@ input[disabled]{opacity:.45}
 .letterhead time{font:12px system-ui;letter-spacing:0;margin-left:auto;color:#786246}
 .read .tabs{margin:13px 0 22px}
 .letter-body,.manual p,.manual li{font:400 18px/1.58 Georgia,"Songti SC","STSong","Yu Mincho","SimSun",serif;color:#46372f}
-.letter-body:lang(zh),.letter-body:lang(ja),.manual:lang(zh) :is(p,li),.manual:lang(ja) :is(p,li){font-size:17px;line-height:1.85}
+.letter-body:lang(zh),.letter-body:lang(ja),.manual :is(p,li):is(:lang(zh),:lang(ja)){font-size:17px;line-height:1.85}
 .letter-body p,.manual p,.manual li{white-space:pre-line}
-.letter-body p:first-child{font-weight:600;color:#6e332f;margin-bottom:13px}
-.sign{text-align:right;margin:14px 5px 0 0;line-height:1.45}
+.letter-body .salutation{font-weight:600;color:#6e332f;margin-bottom:13px}
+.sign{text-align:end;margin:14px 5px 0 0;line-height:1.45}
 .signature{font:42px/1.3 Vibes,serif;display:inline-block;color:var(--red);transform:rotate(-6deg);margin:4px 8px 0 0}
 .manual h3{font-size:16px;color:#882b33;margin:0 0 7px}
 .manual p+h3{margin-top:24px}
-.manual ol{margin:10px 0 23px;padding-left:1.4em}
+.manual ol{margin:10px 0 23px;padding-inline-start:1.4em}
 .manual li{margin-bottom:8px}
 .manual li::marker{font-family:var(--number);font-weight:600;color:var(--red)}
 .manual .receipt{padding:10px 13px;border:1px dashed #d5b886;border-radius:6px;color:#774325;font:14px system-ui}
@@ -293,7 +299,7 @@ input[disabled]{opacity:.45}
   .letterhead time{font-size:11px}
   .read .tabs{margin:6px 0 17px}
   .letter-body,.manual p,.manual li{font-size:17px}
-  .letter-body:lang(zh),.letter-body:lang(ja),.manual:lang(zh) :is(p,li),.manual:lang(ja) :is(p,li){font-size:16px}
+  .letter-body:lang(zh),.letter-body:lang(ja),.manual :is(p,li):is(:lang(zh),:lang(ja)){font-size:16px}
   .overlay .read h2{font-size:29px}
   .read aside .text-btn,.annual{min-height:33px}
 }

@@ -60,6 +60,21 @@ export function App() {
     window.addEventListener('focus', refresh)
     return () => window.removeEventListener('focus', refresh)
   }, [refresh])
+  useEffect(() => {
+    // Following a wrapped link in an open tab can change only the fragment.
+    // The browser keeps this document alive, including its current mailbox.
+    function followGift(event: HashChangeEvent) {
+      if (lock.current || location.href !== event.newURL) return
+      if (!location.hash.startsWith('#gift=') && !new URL(event.oldURL).hash.startsWith('#gift=')) return
+      const next = start(lang)
+      setError('')
+      setGift(undefined)
+      setMail(next.mail)
+      setTrail(next.view)
+    }
+    window.addEventListener('hashchange', followGift)
+    return () => window.removeEventListener('hashchange', followGift)
+  }, [lang])
   useLayoutEffect(() => {
     document.documentElement.lang = htmlLang(lang)
     document.title = translator(lang)('title') + ' · North Pole Post'
