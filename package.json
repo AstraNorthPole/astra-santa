@@ -9,12 +9,14 @@
   },
   "scripts": {
     "dev": "vite",
+    "icons": "node scripts/icons.mjs",
     "build": "tsc --noEmit && vite build",
+    "build:pages": "npm run build -- --mode pages",
     "preview": "vite preview",
     "test": "node --import tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",
     "check": "npm test && npm run build && npm run test:e2e",
-    "deploy": "npm run build && node scripts/publish.mjs"
+    "deploy": "npm run build:pages && node scripts/publish.mjs"
   },
   "dependencies": {
     "idb": "^8.0.4",

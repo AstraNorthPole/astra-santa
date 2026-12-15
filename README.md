@@ -88,6 +88,8 @@ npm run test:e2e
 
 On Windows the tests default to installed Chrome. Set `PW_CHANNEL=chromium` to use Playwright Chromium. Set `ALL_BROWSERS=1` after installing Playwright WebKit and Firefox for the wider matrix. `npm run check` runs the default suite. Set `APP_URL` to a deployed site with its trailing slash to run the browser checks against that copy. Tests never sign in, send email or schedule tasks.
 
+The website icon uses the North Pole Post seal in [public/star.svg](public/star.svg). After changing the seal, run `npm run icons` to refresh the PNG and ICO files.
+
 ## Publishing
 
 Push source changes to `origin/main` in the organization repository. The [live site](https://themajunjian.github.io/astra-santa/) stays on [TheMaJunjian/astra-santa](https://github.com/TheMaJunjian/astra-santa) so existing gift links and browser mailboxes keep working.
@@ -100,7 +102,7 @@ git remote -v
 npm run deploy
 ```
 
-The deploy script builds the app and publishes the contents of `dist/` to `pages/gh-pages` with a fast-forward push. It stops if the `pages` remote is missing or the build is already live. GitHub Pages serves that branch from its root.
+The deploy script runs `npm run build:pages` and publishes the contents of `dist/` to `pages/gh-pages` with a fast-forward push. The Pages build gives icons absolute URLs so previews still work when a social network drops the trailing slash from a project URL. The regular `npm run build` keeps icon links relative for local use. Deployment stops if the `pages` remote is missing or the build is already live.
 
 For a separate deployment, point `pages` at your own publishing repository. Update the site URL in [the language module](src/lang.ts), [page metadata](index.html), [assistant guide](public/for-ai/), [llms.txt](public/llms.txt) and this README.
 

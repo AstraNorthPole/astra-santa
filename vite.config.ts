@@ -1,5 +1,8 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { site } from './src/lang.ts'
 import { score } from './src/music.ts'
 import { makeWave } from './src/wave.ts'
 
@@ -27,10 +30,28 @@ function fallbackAudio(): Plugin {
   }
 }
 
-export default defineConfig({
-  plugins: [react(), fallbackAudio()],
+// Some link previews resolve the icon against /astra-santa without its
+// trailing slash. Give them the full asset URL, even on the static pages.
+function pagesIcons(): Plugin {
+  return {
+    name: 'pages-icon-urls',
+    apply: 'build',
+    async writeBundle({ dir }) {
+      if (!dir) throw new Error('Missing Pages output directory')
+      for (const page of ['index.html', 'for-ai/index.html', 'postcards/index.html']) {
+        const file = join(dir, page)
+        const html = await readFile(file, 'utf8')
+        const links = /(<link rel="(?:icon|apple-touch-icon|manifest)"[^>]* href=")\.\.?\/([^"]+)"/g
+        await writeFile(file, html.replace(links, `$1${site}$2"`))
+      }
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), fallbackAudio(), mode === 'pages' && pagesIcons()],
   base: './',
   server: { host: '127.0.0.1' },
   preview: { host: '127.0.0.1' },
   build: { target: 'es2022' },
-})
+}))
