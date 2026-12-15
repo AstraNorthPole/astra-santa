@@ -21,6 +21,8 @@ Want to see it first? [Unwrap parcel 000001](https://themajunjian.github.io/astr
 
 The workshop accepts a nickname, sender, fictional budget and cost, title, letter body, reason, instructions and optional artwork. The invitation also includes a complete example and packing instructions for assistants that cannot visit the site. A code-fenced JSON reply also works.
 
+The two robins’ music box (artwork `token-3`) has a playable duet. The recipient winds the key to start the first phrase and chooses when the second bird answers. Custom photos replace gallery artwork and its interactions.
+
 Text and catalog art can travel in a URL fragment. Custom images and long letters travel in a private JSON file. Two separate image files can be added on import. Images are re-encoded locally. Remote image URLs and active markup are not supported.
 
 ## Who delivers the email?

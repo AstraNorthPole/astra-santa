@@ -84,12 +84,13 @@ type SceneProps = {
   open: (screen: 'write' | 'inbox' | 'guide' | 'import' | 'studio') => void
   first: () => void
   overlay: boolean
+  quiet: boolean
   setLang: (code: Lang) => void
 }
 
-export function Scene({ unread, open, first, overlay, setLang }: SceneProps) {
+export function Scene({ unread, open, first, overlay, quiet, setLang }: SceneProps) {
   const { lang, t } = useLocale()
-  const { active, toggle, unavailable } = useMusic()
+  const { active, toggle, unavailable } = useMusic(quiet)
   const [motion, setMotion] = useState(true)
   return <main className="scene" inert={overlay} aria-hidden={overlay || undefined}>
     <picture className="landscape">

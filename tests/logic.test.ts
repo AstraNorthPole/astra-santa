@@ -7,11 +7,31 @@ import { makeEmail } from '../src/email.ts'
 import { decode, encode, giftLink, unpack, validAmount } from '../src/exchange.ts'
 import { dictionaries, languageCodes, translator, site } from '../src/lang.ts'
 import { buildPrompt, christmas } from '../src/prompt.ts'
+import { score } from '../src/music.ts'
+import { makeWave } from '../src/wave.ts'
 import { blankDraft, budgets, deliveryOptions, wishes } from '../src/types.ts'
 
 const example = readFileSync('public/for-ai/example.json','utf8')
 const schema = JSON.parse(readFileSync('public/gift.schema.json','utf8'))
 const sample = decode(example)
+
+test('fallback tracks are non-silent mono PCM matching the original score', () => {
+  const files = new Set<string>()
+  for (const part of [undefined, 0, 1]) {
+    const { file, notes, duration } = score(part)
+    files.add(file)
+    const wave = Buffer.from(makeWave(notes, duration))
+    assert.equal(wave.toString('ascii',0,4), 'RIFF')
+    assert.equal(wave.toString('ascii',8,12), 'WAVE')
+    assert.equal(wave.readUInt16LE(22), 1)
+    assert.equal(wave.readUInt32LE(40), wave.length - 44)
+    assert.equal(wave.length, 44 + Math.ceil(duration * wave.readUInt32LE(24)) * 2)
+    const samples = new Int16Array(wave.buffer, wave.byteOffset + 44, (wave.length - 44) / 2)
+    assert.ok(samples.some(v => v > 500) && samples.some(v => v < -500))
+    assert.ok(samples.every(v => Math.abs(v) < 32767))
+  }
+  assert.equal(files.size, 3)
+})
 
 test('default order and all translation placeholders are consistent', () => {
   assert.deepEqual(languageCodes, ['en','es','ja','zh'])

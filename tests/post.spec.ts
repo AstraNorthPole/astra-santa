@@ -290,9 +290,9 @@ test('an assistant without JavaScript can follow the plain HTML instructions', a
     await expect(reader.locator('main')).toContainText('permission for both scheduling and sending')
     await expect(reader.locator('main')).toContainText('request their authorization in the original conversation')
     const path = await reader.getByRole('link', { name: 'example', exact:true }).getAttribute('href')
-    const file = await reader.request.get(new URL(path!,reader.url()).href)
-    expect(file.ok()).toBeTruthy()
-    expect(unpack(await file.text(),'en').art).toBe('station')
+    const file = await reader.goto(new URL(path!,reader.url()).href)
+    expect(file?.ok()).toBeTruthy()
+    expect(unpack(await file!.text(),'en').art).toBe('station')
   } finally { await reader.close() }
 })
 
@@ -306,4 +306,36 @@ test('a text-only recipient can paste a fenced AI reply without seeing the gift 
   await button(page, dictionaries.zh.openGift).click()
   await expect(body(page)).toContainText(gift.letter)
   await expect(page.locator('#screen-title')).toHaveText(gift.title)
+})
+
+test('the two robins wait for the recipient to start each phrase', async ({page}) => {
+  const gift = { ...example, language:'en', title:'A music box for two', art:'token-3' }
+  const code = Buffer.from(JSON.stringify(gift),'utf8').toString('base64url')
+  await page.goto('./?lang=en#gift=' + code)
+  await button(page,'Unwrap my gift').click()
+  await button(page,'Wind the music box').click()
+  await expect(button(page,'Stop the music box')).toBeVisible()
+  await expect(button(page,'Let the second robin sing')).toBeVisible({ timeout: 12_000 })
+  await button(page,'Let the second robin sing').click()
+  await expect(button(page,'Stop the music box')).toBeVisible()
+  await expect(button(page,'Wind the music box')).toBeVisible({ timeout: 12_000 })
+  await button(page,'Wind the music box').click()
+  await button(page,'Stop the music box').click()
+  await expect(button(page,'Wind the music box')).toBeVisible()
+  await close(page)
+  await expect(button(page,'Play music')).toHaveAttribute('aria-pressed','false')
+})
+
+test('music is opt-in and can be muted again', async ({page}) => {
+  const tracks: string[] = []
+  page.on('request', request => {
+    if (request.url().includes('/audio/')) tracks.push(request.url())
+  })
+  await page.goto('./')
+  await expect(button(page,'Play music')).toHaveAttribute('aria-pressed','false')
+  expect(tracks).toHaveLength(0)
+  await button(page,'Play music').click()
+  await expect(button(page,'Mute music')).toHaveAttribute('aria-pressed','true')
+  await button(page,'Mute music').click()
+  await expect(button(page,'Play music')).toHaveAttribute('aria-pressed','false')
 })

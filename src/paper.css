@@ -216,6 +216,8 @@ input[disabled]{opacity:.45}
 .print-info .star{width:.82em}
 .overlay .read h2{font-size:clamp(28px,2.8vw,38px);line-height:1.06;max-width:100%;color:#402e29}
 .read aside .text-btn,.annual{min-height:38px;text-align:center;color:var(--red);font-size:13px}
+.read aside .wind{min-height:40px;font-size:14px;padding:7px 18px;margin-top:4px}
+.wind span{font:18px/1 Georgia,serif}
 .annual{color:#754913}
 .read article{min-width:0;display:flex;flex-direction:column;padding:44px clamp(32px,4.1vw,61px) 27px;background:linear-gradient(90deg,#b3976a21,#fff0 4%)}
 .letterhead{color:#855b31;justify-content:flex-start;font:600 13px var(--number);letter-spacing:.14em;margin-right:12px}

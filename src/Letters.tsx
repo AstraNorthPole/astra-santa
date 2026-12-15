@@ -3,6 +3,7 @@ import { Archive, ArrowRight, Award, BookOpen, Check, ChevronRight, Download, Ex
 import { makeEmail } from './email'
 import { htmlLang, translator, useLocale, type Lang } from './lang'
 import type { Snapshot } from './mailbox'
+import { useRobins } from './music'
 import { asJpeg, giftPicture, postcard, saveBlob, wrappedPicture } from './pictures'
 import { Divider, Insignia, Star, Starlight } from './Scene'
 import { downloadGift } from './Studio'
@@ -79,8 +80,22 @@ export function Wrapped({ mail, open, later, opening, shared }: {
   </section>
 }
 
+function MusicBox({ onPlaying }: { onPlaying: (playing: boolean) => void }) {
+  const { t } = useLocale()
+  const { active, wind, bird, unavailable } = useRobins(onPlaying)
+  return <>
+    <button type="button" className="secondary wind" onClick={wind} aria-live="polite">
+      <span aria-hidden="true">{active ? '■' : bird ? '♫' : '♪'}</span>
+      {t(active ? 'stopBox' : bird ? 'answerBox' : 'windBox')}
+    </button>
+    {unavailable && <p role="status" className="hint">{t('soundFail')}</p>}
+  </>
+}
+
 type ReadActions = 'poster' | 'email' | 'award' | 'photo' | 'write'
-export function Read({ mail, chosen, go }: { mail: Mail; chosen?: string; go: (view: ReadActions) => void }) {
+export function Read({ mail, chosen, go, onPlaying }: {
+  mail: Mail; chosen?: string; go: (view: ReadActions) => void; onPlaying: (playing: boolean) => void
+}) {
   const { lang,t } = useLocale()
   const inside = translator(mail.language)
   const [details, show] = useState(false)
@@ -98,6 +113,7 @@ export function Read({ mail, chosen, go }: { mail: Mail; chosen?: string; go: (v
       </div>
       <h2 id="screen-title" lang={htmlLang(mail.language)}>{mail.title}</h2>
       <p className="cost">{t('budget')} · {money(mail.budget, lang)}</p>
+      {mail.art === 'token-3' && !mail.photo && <MusicBox onPlaying={onPlaying}/>}
       {first ? <button className="text-btn" onClick={() => go('write')}><Sparkles/>{t('tryMe')}<ChevronRight/></button>
         : chosen ? <p className="annual"><Award/>{chosen === mail.id ? t('year',year) : t('chosen',year)}</p>
         : <button className="text-btn" onClick={() => go('award')}><Heart/>{t('chooseYear',year)}</button>}

@@ -8,6 +8,12 @@ test-results/
 .env.*
 !.env.example
 .local/
+# Private gifts and downloads from the post office
+private-gifts/
+santa.json
+gift-link.txt
+santa-invitation-*.txt
+Christmas-*.eml
 .DS_Store
 Thumbs.db
 .vscode/
