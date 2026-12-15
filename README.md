@@ -41,6 +41,16 @@ Actual availability depends on the player’s tools. Sending may require an appr
 - The 1080 × 1440 share card includes the image, title and a QR code to the public homepage. Check the image and title before sharing. The private letter and recipient field stay out of the card.
 - All fonts, illustrations and sounds are served or synthesized locally. The site has no third-party analytics. The hosting provider still receives ordinary page and asset requests.
 
+## Optional project support
+
+Playing and opening virtual gifts is free. The one-time tip link is **off by default**. When enabled, it appears at the end of an opened letter, below the free save and share controls. Only a deliberate click opens the fixed Open Collective checkout in a separate tab. The site passes no gift, address, budget or referrer to the checkout.
+
+Voluntary contributions support the open-source project. They never increase a virtual budget or pay for a physical gift. Development of future shopping and payment features could be eligible under the [fiscal host’s expense policy](https://docs.oscollective.org/for-hosted-member-projects/spending-money-and-getting-paid/expense-policies-and-limitations). Any future physical order would require the player to review and pay for the items and shipping separately.
+
+To preview the link locally, run `npm run dev -- --mode tips-preview` and open the first letter. Set `TIPS_PREVIEW=1` when running `npm run test:e2e -- tests/tips.spec.ts` to test the preview. The test intercepts the external link. Regular builds ignore preview mode.
+
+Before enabling tips, verify that fiscal hosting is active and **Give once** still leads to the correct one-time checkout for North Pole Post in USD. No payment is needed for this check. Confirm the destination in [src/tips.ts](src/tips.ts), change `tipsEnabled` to `true`, test and publish. To hide the link again, set it to `false` and republish.
+
 ## Development
 
 Development takes place in [AstraNorthPole/astra-santa](https://github.com/AstraNorthPole/astra-santa). Please open issues and pull requests there. Use fictional gifts in bug reports and tests to keep players’ letters private.

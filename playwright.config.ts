@@ -1,12 +1,14 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const remote = process.env.APP_URL
+const tipsPreview = !remote && process.env.TIPS_PREVIEW === '1'
 const channel = process.env.PW_CHANNEL ?? (process.platform === 'win32' ? 'chrome' : 'chromium')
 const chromium = { channel, browserName: 'chromium' as const }
 const desktop = { width: 1440, height: 900 }
 export default defineConfig({
   testDir: './tests',
   testMatch: '**/*.spec.ts',
+  metadata: { tipsPreview },
   reporter: 'list',
   timeout: remote ? 90_000 : 45_000,
   expect: { timeout: remote ? 12_000 : 6_000 },
@@ -26,7 +28,9 @@ export default defineConfig({
     ] : []),
   ],
   webServer: remote ? undefined : {
-    command: 'npm run preview -- --port 4180 --strictPort',
+    command: tipsPreview
+      ? 'npm run dev -- --mode tips-preview --port 4180 --strictPort'
+      : 'npm run preview -- --port 4180 --strictPort',
     url: 'http://127.0.0.1:4180/',
     reuseExistingServer: false,
   },

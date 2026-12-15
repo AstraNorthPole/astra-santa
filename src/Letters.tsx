@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Archive, ArrowRight, Award, BookOpen, Check, ChevronRight, Download, Expand, Feather, Gift as GiftIcon, Heart, Mail as Envelope, MailOpen, MailPlus, Share2, Sparkles, Trash2 } from 'lucide-react'
+import { Archive, ArrowRight, ArrowUpRight, Award, BookOpen, Check, ChevronRight, Download, Expand, Feather, Gift as GiftIcon, Heart, Mail as Envelope, MailOpen, MailPlus, Share2, Sparkles, Stamp, Trash2 } from 'lucide-react'
 import { makeEmail } from './email'
 import { htmlLang, translator, useLocale, type Lang } from './lang'
 import type { Snapshot } from './mailbox'
@@ -7,6 +7,7 @@ import { useRobins } from './music'
 import { asJpeg, giftPicture, postcard, saveBlob, wrappedPicture } from './pictures'
 import { Divider, Insignia, Star, Starlight } from './Scene'
 import { downloadGift } from './Studio'
+import { tipCheckout, tipsEnabled } from './tips'
 import { mailYear, money, shortDate, type Mail } from './types'
 
 function wrappedTitle(mail: Mail, lang: Lang) {
@@ -102,6 +103,7 @@ export function Read({ mail, chosen, go, onPlaying }: {
   const year = mailYear(mail)
   const img = useMemo(() => giftPicture(mail), [mail])
   const first = mail.source === 'first'
+  const showTips = tipsEnabled || (import.meta.env.DEV && import.meta.env.MODE === 'tips-preview')
   return <section className="read">
     <aside>
       <div className="polaroid">
@@ -140,6 +142,13 @@ export function Read({ mail, chosen, go, onPlaying }: {
           <button className="secondary" onClick={() => go('email')}><Envelope/>{t('saveEmail')}</button>
         </div>
         <button onClick={() => downloadGift(mail)} className="text-btn center"><Archive/>{t('backup')}</button>
+        {showTips && !details && <div className="post-support">
+          <a href={tipCheckout} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+            aria-describedby="tip-note" aria-label={t('tipLabel')}>
+            <Stamp aria-hidden="true"/>{t('tip')}<ArrowUpRight aria-hidden="true"/>
+          </a>
+          <p id="tip-note">{t('tipNote')}</p>
+        </div>}
       </footer>
     </article>
   </section>
