@@ -9,7 +9,7 @@ import { dictionaries, languageCodes, translator, site } from '../src/lang.ts'
 import { buildInvitation, buildPrompt, christmas } from '../src/prompt.ts'
 import { score } from '../src/music.ts'
 import { makeWave } from '../src/wave.ts'
-import { blankDraft, budgets, deliveryOptions, wishes } from '../src/types.ts'
+import { blankDraft, budgets, currencies, deliveryOptions, wishes } from '../src/types.ts'
 
 const example = readFileSync('public/for-ai/example.json','utf8')
 const schema = JSON.parse(readFileSync('public/gift.schema.json','utf8'))
@@ -51,22 +51,24 @@ test('default order and all translation placeholders are consistent', () => {
     }
     const first = firstMail(lang)
     assert.equal(first.serial, '000001')
-    assert.equal(first.budget, 500)
+    assert.equal(first.budget, blankDraft(lang).budget)
+    assert.equal(first.currency, blankDraft(lang).currency)
     assert.equal(first.art,'station')
   }
 })
 
-test('seven budgets and four wishes map to 28 unique illustrated gifts per locale', () => {
-  for (const lang of languageCodes) {
+test('seven budgets and four wishes map to 28 unique gifts per locale and currency', () => {
+  for (const lang of languageCodes) for (const currency of currencies) {
     const seen = new Set<string>()
-    for (const budget of budgets) for (const wish of wishes) {
-      const gift = compose({ ...blankDraft, budget, wish, nickname:'Mi', note:'stars' },lang)
+    for (const budget of budgets[currency]) for (const wish of wishes) {
+      const gift = compose({ ...blankDraft(lang), currency, budget, wish, nickname:'Mi', note:'stars' },lang)
+      assert.equal(gift.currency,currency)
       assert.ok(gift.letter.includes('stars'))
       assert.equal(gift.recipient,'Mi')
       assert.equal(gift.language,lang)
       assert.ok(artKeys.has(gift.art))
       assert.ok(gift.title && gift.reason && gift.instructions.length === 2)
-      assert.equal(gift.art, shelves[budgets.indexOf(budget)].name + '-' + wishes.indexOf(wish))
+      assert.equal(gift.art, shelves[budgets[currency].indexOf(budget)].name + '-' + wishes.indexOf(wish))
       seen.add(gift.art)
       const link = giftLink(gift)!
       assert.ok(link.startsWith(site))
@@ -78,10 +80,10 @@ test('seven budgets and four wishes map to 28 unique illustrated gifts per local
 })
 
 test('budget boundaries are inclusive and finite custom amounts never overspend', () => {
-  for (const row of shelves) for (const [i,cost] of row.cost.entries()) {
+  for (const currency of currencies) for (const row of shelves) for (const [i,cost] of row.cost[currency].entries()) {
     if (cost === null) continue
     for (const budget of [Math.max(0,cost-1),cost,cost+1,9999999999]) {
-      const gift = compose({ ...blankDraft, budget, wish: wishes[i] },'en')
+      const gift = compose({ ...blankDraft('en'), currency, budget, wish: wishes[i] },'en')
       assert.ok(gift.spent !== null && gift.spent <= budget)
       if (budget === cost) assert.equal(gift.spent,cost)
     }
@@ -90,12 +92,13 @@ test('budget boundaries are inclusive and finite custom amounts never overspend'
 })
 
 test('explicit wishes outrank clues in four languages', () => {
-  assert.equal(chooseColumn({ ...blankDraft, note: 'I miss my friends' },2),3)
-  assert.equal(chooseColumn({ ...blankDraft, note: 'Estoy muy cansada' },2),1)
-  assert.equal(chooseColumn({ ...blankDraft, note: '旅行へ行きたい' },1),2)
-  assert.equal(chooseColumn({ ...blankDraft, note: '开发新项目' },2),0)
-  assert.equal(chooseColumn({ ...blankDraft, note: 'travel',wish:'rest' },0),1)
-  assert.equal(chooseColumn(blankDraft,3),3)
+  const draft = blankDraft('en')
+  assert.equal(chooseColumn({ ...draft, note: 'I miss my friends' },2),3)
+  assert.equal(chooseColumn({ ...draft, note: 'Estoy muy cansada' },2),1)
+  assert.equal(chooseColumn({ ...draft, note: '旅行へ行きたい' },1),2)
+  assert.equal(chooseColumn({ ...draft, note: '开发新项目' },2),0)
+  assert.equal(chooseColumn({ ...draft, note: 'travel',wish:'rest' },0),1)
+  assert.equal(chooseColumn(draft,3),3)
 })
 
 test('a specific detail can win over a bigger gift without overriding a wish or spending limit', () => {
@@ -107,28 +110,30 @@ test('a specific detail can win over a bigger gift without overriding a wish or 
     ['a film camera','una cámara de carrete','フィルムカメラ','胶片相机'],
   ]
   for (const [i, lang] of languageCodes.entries()) {
-    const match = (n: number, budget: number | 'unlimited' = 500) =>
-      compose({ ...blankDraft, budget, note: clues[n][i] },lang,0)
+    const draft = blankDraft(lang)
+    const cost = [9, 9, 1800, 89][i]
+    const match = (n: number, budget = draft.budget) =>
+      compose({ ...draft, budget, note: clues[n][i] },lang,0)
     assert.equal(match(0).art, 'token-3')
-    assert.equal(match(0).spent, 89)
-    assert.equal(match(0,89).spent, 89)
-    assert.equal(match(0,88).spent, 0)
-    assert.equal(match(0,'unlimited').spent, 89)
+    assert.equal(match(0).spent, cost)
+    assert.equal(match(0,cost).spent, cost)
+    assert.equal(match(0,cost-1).spent, 0)
+    assert.equal(match(0,'unlimited').spent, cost)
     assert.equal(match(1).art, 'handmade-0')
     assert.equal(match(2).art, 'token-1')
     assert.equal(match(3).art, 'handmade-2')
     assert.equal(match(4,10_000).art, 'keepsake-2')
     const handmade = ['something handmade','algo hecho a mano','手作りで','请亲手做'][i]
-    assert.equal(compose({ ...blankDraft, wish:'create', note: handmade },lang).spent, 0)
-    assert.equal(compose({ ...blankDraft, wish:'rest', note: clues[0][i] },lang).art, 'keepsake-1')
-    assert.equal(compose({ ...blankDraft, wish:'connect', note: clues[0][i] },lang).art, 'token-3')
+    assert.equal(compose({ ...draft, wish:'create', note: handmade },lang).spent, 0)
+    assert.equal(compose({ ...draft, wish:'rest', note: clues[0][i] },lang).art, 'keepsake-1')
+    assert.equal(compose({ ...draft, wish:'connect', note: clues[0][i] },lang).art, 'token-3')
   }
 })
 
 test('all invitations tailor the choice to the limit and keep replies in the original chat', () => {
   for (const lang of languageCodes) for (const delivery of deliveryOptions) {
     for (const budget of [0, 89, 'unlimited'] as const) {
-      const { text, review } = buildInvitation({ ...blankDraft, budget, delivery },lang)
+      const { text, review } = buildInvitation({ ...blankDraft(lang), budget, delivery },lang)
       const choice = review.find(line => line.includes('reason') && line.includes('spent'))!
       assert.ok(choice && text.includes(choice))
       if (budget === 0) assert.match(choice,/0/)
@@ -171,7 +176,7 @@ test('Christmas times roll over only after the requested local time', () => {
 
 test('all prompts hand off to a named workshop without putting personal notes in the URL', () => {
   for (const lang of languageCodes) for (const delivery of deliveryOptions) {
-    const prompt = buildPrompt({ ...blankDraft, nickname:'player',note:'my-private-note',delivery, budget:'unlimited' },lang,new Date(2026,11,3))
+    const prompt = buildPrompt({ ...blankDraft(lang), nickname:'player',note:'my-private-note',delivery, budget:'unlimited' },lang,new Date(2026,11,3))
     const url = new URL(prompt.split('\n').find(line => line.startsWith('https://'))!)
     assert.equal(url.searchParams.get('studio'),'1')
     assert.equal(url.searchParams.get('lang'),lang)
@@ -216,7 +221,7 @@ test('a plain JSON reply and a single code block preserve backticks inside the l
 
 test('assistants can build a gift independently using just the invitation', () => {
   for (const lang of languageCodes) {
-    const prompt = buildPrompt({ ...blankDraft, nickname:'☃', budget:0 },lang)
+    const prompt = buildPrompt({ ...blankDraft(lang), nickname:'☃', budget:0 },lang)
     const prefix = prompt.match(/https:\/\/[^\s]+?#gift=/)![0]
     const gift = JSON.parse(prompt.slice(prompt.lastIndexOf('\n{') + 1))
     const filled = { ...gift, sender:'Robin', title:'A snowflake ❄️', spent:0, letter:'A winter’s night. 雪の夜。' }

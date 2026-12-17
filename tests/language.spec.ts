@@ -25,6 +25,8 @@ test('four interfaces accept an independent letter preference and protect the pr
     const d = dictionaries[lang]
     await picker.selectOption(lang)
     await button(page,d.primary).click()
+    const currency = { en:'USD', es:'EUR', ja:'JPY', zh:'CNY' }[lang]
+    await expect(page.locator('#currency')).toHaveValue(currency)
     await page.locator('summary').click()
     const preference = page.locator('#preferred-language')
     await preference.fill('Português do Brasil')
@@ -33,6 +35,7 @@ test('four interfaces accept an independent letter preference and protect the pr
     await expect(prompt).toHaveAttribute('translate','no')
     const value = await prompt.inputValue()
     expect(value).toContain('"preferredLanguage":"Português do Brasil"')
+    expect(value).toContain('"currency":"' + currency + '"')
     expect(value).toContain('letterLanguage')
     expect(value).not.toContain('opencollective')
     expect(value).not.toContain('Codex')

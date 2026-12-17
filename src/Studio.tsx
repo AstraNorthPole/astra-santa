@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { Download, ExternalLink, Gift as GiftIcon } from 'lucide-react'
 import { letters } from './catalog'
-import { CopyArea, Photos } from './Compose'
+import { CopyArea, CurrencyPicker, Photos } from './Compose'
 import { decode, encode, giftLink, maxBudget, validAmount } from './exchange'
 import { htmlLang, languageTag, useLocale } from './lang'
 import { prepareImage, saveBlob } from './pictures'
-import type { Gift } from './types'
+import { budgets, defaultCurrency, validCurrency, type Currency, type Gift } from './types'
 
 export function downloadGift(gift: Gift) {
   saveBlob(new Blob([encode(gift)], { type: 'application/json' }), 'santa.json')
@@ -13,7 +13,18 @@ export function downloadGift(gift: Gift) {
 
 export function Workshop({ seal, hidden }: { seal: (gift: Gift) => void; hidden: boolean }) {
   const { lang, t } = useLocale()
-  const budget = new URLSearchParams(location.search).get('budget') ?? '500'
+  const params = new URLSearchParams(location.search)
+  const budget = params.get('budget')
+  // An old workshop URL with a budget and no currency always meant CNY.
+  const [currency, setCurrency] = useState<Currency | ''>(() => {
+    const code = params.get('currency')
+    if (code === null) return budget === null ? defaultCurrency[lang] : 'CNY'
+    return validCurrency(code) ? code : ''
+  })
+  // Only the initial suggestion changes with the unit. A supplied or typed amount is exact.
+  const [amount, setAmount] = useState<string | undefined>(() =>
+    budget && validAmount(Number(budget)) ? String(Number(budget)) : undefined)
+  const fallback = budgets[currency || defaultCurrency[lang]][2]
   const [unlimited, setUnlimited] = useState(budget === 'unlimited')
   const [letterLanguage, setLetterLanguage] = useState('')
   const tag = languageTag(letterLanguage.trim())
@@ -32,7 +43,7 @@ export function Workshop({ seal, hidden }: { seal: (gift: Gift) => void; hidden:
     try {
       const gift = decode(JSON.stringify({
         language: lang, letterLanguage: read('letterLanguage') || undefined, recipient: read('recipient'), sender: read('sender'),
-        budget: unlimited ? 'unlimited' : Number(read('budget')),
+        budget: unlimited ? 'unlimited' : Number(read('budget')), currency,
         spent: read('spent') ? Number(read('spent')) : null,
         title: read('title'), letter: read('letter'), reason: read('reason'),
         instructions: read('instructions').split('\n').map(s => s.trim()).filter(Boolean),
@@ -55,10 +66,15 @@ export function Workshop({ seal, hidden }: { seal: (gift: Gift) => void; hidden:
       <label>{t('recipient')}<input id="recipient" name="recipient" maxLength={32} required autoComplete="off" translate="no" dir="auto"/></label>
       <label>{t('sender')}<input id="sender" name="sender" maxLength={32} required autoComplete="off" translate="no" dir="auto" placeholder="Codex"/></label>
     </div>
+    <div className="budget-title">
+      <label htmlFor="currency">{t('currency')} <small>{t('free')}</small></label>
+      <CurrencyPicker value={currency} onChange={setCurrency}/>
+    </div>
+    {!currency && <p className="error" role="alert">{t('errCurrency')}</p>}
     <div className="form-pair">
-      <label>{t('budget')} · CNY<input id="budget" name="budget" type="number" min="0" max={maxBudget} required={!unlimited}
-        disabled={unlimited} defaultValue={validAmount(Number(budget)) ? Number(budget) : 500}/></label>
-      <label>{t('spent')} · CNY<input id="spent" name="spent" type="number" placeholder={t('optional')} min="0" max={maxBudget}/></label>
+      <label>{t('budget')} · <span translate="no">{currency}</span><input id="budget" name="budget" type="number" min="0" max={maxBudget} required={!unlimited}
+        disabled={unlimited} value={amount ?? fallback} onChange={e => setAmount(e.target.value)}/></label>
+      <label>{t('spent')} · <span translate="no">{currency}</span><input id="spent" name="spent" type="number" placeholder={t('optional')} min="0" max={maxBudget}/></label>
     </div>
     <label className="check"><input id="unlimited" type="checkbox" checked={unlimited} onChange={e => setUnlimited(e.target.checked)}/>{t('limitless')}</label>
     <label>{t('languageCode')} <small>{t('optional')}</small>
@@ -81,7 +97,7 @@ export function Workshop({ seal, hidden }: { seal: (gift: Gift) => void; hidden:
     </label>
     <Photos photo={setPhoto} wrapping={setWrapping}/>
     {error && <p role="alert" className="error">{error}</p>}
-    <button className="primary full" type="submit" id="wrap-gift" disabled={busy || (authored && !tag)}><GiftIcon/><span>{t(busy ? 'loading' : 'seal')}</span></button>
+    <button className="primary full" type="submit" id="wrap-gift" disabled={busy || !currency || (authored && !tag)}><GiftIcon/><span>{t(busy ? 'loading' : 'seal')}</span></button>
   </form>
 }
 

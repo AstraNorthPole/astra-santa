@@ -1,6 +1,6 @@
 import { useRef, useState, type RefObject } from 'react'
 import { ArrowRight, Check, ChevronDown, ChevronRight, Clock3, Copy, Download, Feather, FileUp, Gift as GiftIcon, ImagePlus, Languages, MailPlus, PenLine, Sparkles, X } from 'lucide-react'
-import { budgets, deliveryOptions, money, wishes, type Budget, type Draft, type Gift } from './types'
+import { budgets, currencies, deliveryOptions, money, validCurrency, wishes, type Budget, type Currency, type Draft, type Gift } from './types'
 import { maxFileSize, unpack, validAmount } from './exchange'
 import { buildInvitation, christmas } from './prompt'
 import { prepareImage, saveBlob } from './pictures'
@@ -17,17 +17,35 @@ interface ComposeProps {
 
 const validInput = (value: string) => /^\d{1,10}$/.test(value) && validAmount(Number(value))
 
+export function CurrencyPicker({ value, onChange }: { value: Currency | ''; onChange: (currency: Currency) => void }) {
+  const { t, lang } = useLocale()
+  const names = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(lang, { type: 'currency' }) : null
+  return <select id="currency" className="currency-picker" name="currency" aria-label={t('currency')}
+    required value={value} onChange={e => { if (validCurrency(e.target.value)) onChange(e.target.value) }}>
+    {!value && <option disabled value="">{t('currency')}</option>}
+    {currencies.map(code => <option key={code} value={code} translate="no">{names ? code + ' · ' + names.of(code) : code}</option>)}
+  </select>
+}
+
 export function Compose({ draft, change, post, external, busy }: ComposeProps) {
   const { lang, t } = useLocale()
-  const [custom, setCustom] = useState(!budgets.includes(draft.budget))
-  const [amount, setAmount] = useState(String(draft.budget === 'unlimited' ? 500 : draft.budget))
+  const options = budgets[draft.currency]
+  const custom = draft.budgetMode === 'custom'
+  const [amount, setAmount] = useState(String(draft.budget === 'unlimited' ? options[2] : draft.budget))
   const update = (fields: Partial<Draft>) => change({ ...draft, ...fields })
   const invalid = custom && !validInput(amount)
   const date = christmas(draft.time)
   const scheduled = draft.delivery === 'christmas'
   function choose(budget: Budget) {
-    setCustom(false)
-    update({ budget })
+    setAmount(String(budget === 'unlimited' ? options[2] : budget))
+    update({ budget, budgetMode: 'preset' })
+  }
+  function chooseCurrency(currency: Currency) {
+    const tier = options.indexOf(draft.budget)
+    if (custom || tier < 0) return update({ currency, budgetMode: 'custom' })
+    const budget = budgets[currency][tier]
+    setAmount(String(budget === 'unlimited' ? budgets[currency][2] : budget))
+    update({ currency, budget, budgetMode: 'preset' })
   }
   return <form className="pad compose" onSubmit={e => {
     e.preventDefault()
@@ -39,23 +57,24 @@ export function Compose({ draft, change, post, external, busy }: ComposeProps) {
       <p>{t('composeHint')}</p>
     </header>
     <fieldset aria-describedby="budget-hint">
-      <legend>{t('budget')} <small>{t('free')}</small></legend>
+      <legend className="budget-title"><span>{t('budget')} <small>{t('free')}</small></span>
+        <CurrencyPicker value={draft.currency} onChange={chooseCurrency}/>
+      </legend>
       <div className="choices budget-grid">
-        {budgets.map(budget => <button type="button" key={budget} aria-pressed={!custom && draft.budget === budget}
-          onClick={() => choose(budget)}>{money(budget, lang, true)}</button>)}
+        {options.map(budget => <button type="button" key={budget} aria-pressed={!custom && draft.budget === budget}
+          translate={budget === 'unlimited' ? 'yes' : 'no'} onClick={() => choose(budget)}>{money(budget, lang, draft.currency, true)}</button>)}
         <button type="button" aria-pressed={custom} onClick={() => {
-          setCustom(true)
-          if (validInput(amount)) update({ budget: Number(amount) })
+          if (validInput(amount)) update({ budget: Number(amount), budgetMode: 'custom' })
         }}>{t('custom')}</button>
       </div>
       {custom && <div className="custom">
-        <input type="text" inputMode="numeric" autoFocus maxLength={10} value={amount} aria-label={t('amount')} placeholder="0" aria-invalid={invalid}
+        <input type="text" inputMode="numeric" autoFocus maxLength={10} value={amount} aria-label={t('amount', draft.currency)} placeholder="0" aria-invalid={invalid}
           onChange={e => {
             const v = e.target.value
             setAmount(v)
             if (validInput(v)) update({ budget: Number(v) })
           }}/>
-        <span>CNY</span>
+        <span translate="no">{draft.currency}</span>
         {invalid && <small role="alert">{t('integer')}</small>}
       </div>}
       <p id="budget-hint" className="hint" aria-live="polite">

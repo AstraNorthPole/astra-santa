@@ -38,7 +38,7 @@ export function App() {
   const [mail, setMail] = useState<Mail | undefined>(initial.mail)
   const [gift, setGift] = useState<Gift>()
   const [box, setBox] = useState(emptyInbox)
-  const [draft, setDraft] = useState(blankDraft)
+  const [draft, setDraft] = useState(() => blankDraft(lang))
   // A reply belongs only to this reading, including its photo and export previews.
   const [reply, setReply] = useState('')
   useEffect(() => {
@@ -85,6 +85,10 @@ export function App() {
     document.title = translator(lang)('title') + ' · North Pole Post'
   }, [lang])
   function setLang(code: Lang) {
+    if (!draft.budgetMode) {
+      const { currency, budget } = blankDraft(code)
+      setDraft({ ...draft, currency, budget })
+    }
     language(code)
     try { localStorage.setItem('astra-santa-language', code) } catch { /* memory only */ }
     const url = new URL(location.href)
@@ -95,7 +99,7 @@ export function App() {
   function cleanAddress() {
     const url = new URL(location.href)
     url.hash = ''
-    for (const key of ['studio','budget','story','invite','import']) url.searchParams.delete(key)
+    for (const key of ['studio','budget','currency','story','invite','import']) url.searchParams.delete(key)
     history.replaceState(null,'',url)
   }
   function go(next: View) {
@@ -163,7 +167,7 @@ export function App() {
     return perform(async () => {
       const received = await save(gift,source)
       setMail(received)
-      setDraft(blankDraft)
+      setDraft(blankDraft(lang))
       setTrail(standalone('wrapped'))
     })
   }

@@ -1,6 +1,6 @@
 import { artKeys } from './catalog.ts'
 import { languageTag, site, translator, validLang, type Lang } from './lang.ts'
-import type { Gift } from './types.ts'
+import { validCurrency, type Gift } from './types.ts'
 
 export const maxFileSize = 10 * 1024 * 1024
 export const maxBudget = 9_999_999_999
@@ -30,7 +30,8 @@ export function decode(text: string, lang: Lang = 'en'): Gift {
         (!multiline && /[\n\t]/.test(str))) throw Error(t('errField', label, max))
     return str
   }
-  const { budget, instructions, spent = null } = obj
+  const { budget, instructions, spent = null, currency = 'CNY' } = obj
+  if (!validCurrency(currency)) throw Error(t('errCurrency'))
   // Tolerate assistants that put a content locale in the legacy UI field.
   const letterLanguage = obj.letterLanguage === undefined
     ? validLang(obj.language) ? undefined : languageTag(obj.language)
@@ -54,15 +55,15 @@ export function decode(text: string, lang: Lang = 'en'): Gift {
     letter: field(obj.letter, t('letter'), 3000, true),
     reason: field(obj.reason, t('why'), 600, true),
     instructions: instructions.map(x => field(x, t('directions'), 280, true)),
-    budget, spent,
+    budget, currency, spent,
     art: typeof obj.art === 'string' && artKeys.has(obj.art) ? obj.art : 'ticket',
     photo: imageValue(obj.photo), wrapping: imageValue(obj.wrapping),
   }
 }
 
 export function encode(gift: Gift, compact = false) {
-  const { language, letterLanguage, sender, recipient, title, letter, reason, instructions, budget, spent, art, photo, wrapping } = gift
-  return JSON.stringify({ language, letterLanguage, sender, recipient, title, letter, reason, instructions, budget, spent, art, photo, wrapping }, null, compact ? 0 : 2)
+  const { language, letterLanguage, sender, recipient, title, letter, reason, instructions, budget, currency = 'CNY', spent, art, photo, wrapping } = gift
+  return JSON.stringify({ language, letterLanguage, sender, recipient, title, letter, reason, instructions, budget, currency, spent, art, photo, wrapping }, null, compact ? 0 : 2)
 }
 
 // Use an open, reproducible fragment format. It hides spoilers from the preview,

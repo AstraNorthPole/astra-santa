@@ -15,12 +15,13 @@ const photo = 'data:image/jpeg;base64,' + readFileSync('public/art/cover.jpg').t
 test('language preferences stay in the invitation and never enter the workshop URL', () => {
   for (const lang of languageCodes) {
     for (const preferredLanguage of ['', 'Português do Brasil', 'العربية', 'pt-br', 'fr']) {
-      const prompt = buildPrompt({ ...blankDraft, preferredLanguage }, lang)
+      const prompt = buildPrompt({ ...blankDraft(lang), preferredLanguage }, lang)
       const lines = prompt.split('\n')
       const data = JSON.parse(lines.find(line => line.startsWith('{"recipient"'))!)
       assert.equal(data.preferredLanguage, preferredLanguage)
       const workshop = new URL(lines.find(line => line.startsWith('https://'))!)
-      assert.deepEqual(Array.from(workshop.searchParams.keys()), ['studio','lang','budget'])
+      assert.deepEqual(Array.from(workshop.searchParams.keys()), ['studio','lang','budget','currency'])
+      assert.equal(workshop.searchParams.get('currency'), blankDraft(lang).currency)
       assert.equal(workshop.searchParams.get('lang'), lang)
       const gift = decode(prompt.slice(prompt.lastIndexOf('\n{') + 1))
       assert.equal(gift.language,lang)
@@ -33,7 +34,7 @@ test('language preferences stay in the invitation and never enter the workshop U
 
 test('the translatable review keeps consent instructions and omits personal fields', () => {
   for (const lang of languageCodes) for (const delivery of deliveryOptions) {
-    const draft = { ...blankDraft, delivery, nickname:'Nyx', note:'my-winter-project', preferredLanguage:'Português' }
+    const draft = { ...blankDraft(lang), delivery, nickname:'Nyx', note:'my-winter-project', preferredLanguage:'Português' }
     const { review, text } = buildInvitation(draft, lang, new Date(2026,11,3))
     for (const part of review) assert.ok(text.includes(part))
     const preview = review.join('\n')

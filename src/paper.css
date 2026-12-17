@@ -63,6 +63,10 @@ body:has(dialog[open]){overflow:hidden}
 .form-actions>*,.form-pair>*,.uploads>*{flex:1;min-width:0}
 .overlay fieldset{min-width:0;border:0;padding:0;margin:0 0 19px}
 .overlay legend{padding:0;margin-bottom:8px}
+.budget-title{display:flex;width:100%;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px}
+.pad .budget-title select.currency-picker{width:auto;max-width:100%;padding:7px 9px;font-size:14px;line-height:1.4;margin:0;color:#75282d}
+.studio .budget-title{margin-top:17px}
+.studio .budget-title label[for=currency]{margin:0}
 .choices{display:grid;gap:8px}
 .budget-grid,.wish-grid{grid-template-columns:repeat(4,1fr)}
 .delivery-grid{grid-template-columns:1fr 1fr 1.32fr}
@@ -136,7 +140,7 @@ input[disabled]{opacity:.45}
 .studio .text-btn:hover{text-decoration:underline}
 .studio label:not(.check){display:block;margin-top:13px}
 .studio :is(input,textarea,select){margin-top:6px}
-.studio .form-pair{margin-top:0}
+.studio .form-pair{margin-top:0;align-items:flex-end}
 .studio .check{justify-content:flex-start;margin-top:7px;cursor:pointer;width:max-content}
 .studio .check input{accent-color:var(--red);width:16px;height:16px;margin:0}
 .studio textarea{min-height:72px}
@@ -330,6 +334,7 @@ input[disabled]{opacity:.45}
   .hint,.pad small{font-size:12px}
   .overlay :is(label,strong,legend,h3,summary){font-size:13px}
   .pad input,.pad textarea,.pad select{font-size:16px;padding:9px 11px}
+  .pad .budget-title select.currency-picker{flex-grow:1;font-size:16px;min-height:42px}
   .note-field textarea{padding-bottom:21px}
   .pad input::placeholder,.pad textarea::placeholder{font-size:13px}
   .delivery-grid button{font-size:12px}

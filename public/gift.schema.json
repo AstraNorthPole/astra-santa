@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://themajunjian.github.io/astra-santa/gift.schema.json",
   "title": "Astra's Christmas Gift",
-  "description": "Use a nickname only. Never include an email address. All prices are fictional CNY. The app checks that spent never exceeds a finite budget.",
+  "description": "Use a nickname only. Never include an email address. All amounts are fictional. The app checks that spent never exceeds a finite budget.",
   "type": "object",
   "required": [
     "sender",
@@ -41,8 +41,14 @@
       "maxLength": 32,
       "pattern": "\\S"
     },
+    "currency": {
+      "type": "string",
+      "enum": ["USD", "EUR", "JPY", "CNY"],
+      "default": "CNY",
+      "description": "Copy the player's currency for both budget and spent. Do not convert amounts. Only legacy gifts omit the code and are read as CNY."
+    },
     "budget": {
-      "description": "The player's original virtual limit in CNY. A simpler or free gift may be the best fit.",
+      "description": "The player's original virtual limit in whole units of the chosen currency. A simpler or free gift may be the best fit.",
       "oneOf": [
         {
           "type": "integer",

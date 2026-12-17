@@ -138,8 +138,8 @@ export function Read({ mail, chosen, go, onPlaying, reply, onReply }: {
       {details ? <div className="manual">
         <h3>{t('why')}</h3><p lang={written} dir="auto">{mail.reason}</p>
         <dl className="receipt">
-          <div><dt>{t('budget')}</dt><dd>{money(mail.budget, lang)}</dd></div>
-          <div><dt>{t('spent')}</dt><dd>{mail.spent === null ? t('priceless') : money(mail.spent,lang)}</dd></div>
+          <div><dt>{t('budget')}</dt><dd translate={mail.budget === 'unlimited' ? 'yes' : 'no'}>{money(mail.budget, lang, mail.currency)}</dd></div>
+          <div><dt>{t('spent')}</dt><dd translate={mail.spent === null ? 'yes' : 'no'}>{mail.spent === null ? t('priceless') : money(mail.spent,lang,mail.currency)}</dd></div>
         </dl>
         <h3>{t('howTo')}</h3>
         <ol lang={written} dir="auto">{mail.instructions.map((v,i) => <li key={i} dir="auto">{v}</li>)}</ol>

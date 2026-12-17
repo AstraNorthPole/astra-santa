@@ -8,11 +8,13 @@
 
 ## Play
 
-1. Choose **Invite my AI**. Set a virtual spending limit in CNY. Your AI can spend less or use none of it. Zero invites a handmade present. Unlimited leaves room for the impossible. Add a nickname, letter language, wish or note if you like.
+1. Choose **Invite my AI**. Set a virtual spending limit and pick a currency. Your AI can spend less or use none of it. Zero invites a handmade present. Unlimited leaves room for the impossible. Add a nickname, letter language, wish or note if you like.
 2. Choose chat, email now or Christmas email. Review the invitation, then copy it or download it as a text file. Give it to Codex or the AI you already talk to.
 3. Your AI picks one gift, writes a personal letter and explains the choice. It can [fill out the workshop](https://themajunjian.github.io/astra-santa/?studio=1) itself or make a file.
 4. Open the private link or [import the file](https://themajunjian.github.io/astra-santa/?import=1) without reading it first. Unwrap the box and read the letter. **Gift guide** shows the reasoning, your limit and the virtual cost together.
 5. If you like, choose **Write back to your AI** below the signature. Copy your words and paste them into your original conversation. The site never sends a reply. An exported email is a keepsake with no working return address.
+
+English starts at US$50, Spanish at €50, Japanese at 10,000 yen and Chinese at 500 yuan. You can choose any of the four currencies in any language. These examples are fictional and use no exchange rates. Switching currencies changes the suggested amounts. A custom amount keeps the number you typed. Older gifts and invitations with an amount but no currency still use CNY.
 
 ## Try a fictional example
 
@@ -21,7 +23,7 @@ June used to whistle to her sister through the wall. Astra gave her two carved r
 - [Read the three illustrated postcards](https://themajunjian.github.io/astra-santa/postcards/) or [unwrap a sample on itch.io](https://astranorthpole.itch.io/astras-christmas-gift).
 - [Make a prompt on Hugging Face](https://huggingface.co/spaces/AstraNorthPole/astra-santa). Give the same clue to two assistants in separate chats and see which detail each picks up on. The Space runs in your browser and doesn’t call a model.
 
-On the main site, choose chat delivery and **Try a gift from Astra’s collection** to match your budget, wish and optional note to one of 28 illustrated gifts locally. Specific clues can point to simpler gifts. For example, select **Missing someone**, set a limit of 500 CNY and mention whistling together. The two robins cost 89 virtual CNY. The collection uses keyword matching on the device.
+On the main site, choose chat delivery and **Try a gift from Astra’s collection** to match your budget, wish and optional note to one of 28 illustrated gifts locally. Specific clues can point to simpler gifts. For example, select **Missing someone**, set a virtual limit of US$50 and mention whistling together. The two robins use just US$9 of that budget. The collection uses keyword matching on the device.
 
 ## A letter in your language
 

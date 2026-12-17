@@ -1,5 +1,5 @@
 import { contentLang, dictionaries, htmlLang, translator, validLang } from './lang.ts'
-import { money, shortDate, type Mail } from './types.ts'
+import { money, shortDate, type Budget, type Mail } from './types.ts'
 
 function safe(value: string) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -38,14 +38,19 @@ export function makeEmail(mail: Mail, wrappingJpeg: string, giftJpeg: string) {
   const t = translator(lang)
   const greeting = mail.letterLanguage ? '' : t('dear', mail.recipient)
   const sign = mail.letterLanguage ? mail.sender : t('merry') + '\n' + mail.sender
-  const name = (text: string) => '<bdi translate="no" dir="auto">' + safe(text) + '</bdi>'
+  const literal = (text: string) => '<bdi translate="no" dir="auto">' + safe(text) + '</bdi>'
   const [before, after] = dictionaries[lang].dear.split('{0}')
-  const budget = t('budget') + ' · ' + money(mail.budget, lang)
-  const used = t('spent') + ' · ' + (mail.spent === null ? t('priceless') : money(mail.spent, lang))
+  function receiptLine(label: string, amount: Budget | null) {
+    const value = amount === null ? t('priceless') : money(amount, lang, mail.currency)
+    const html = typeof amount === 'number' ? literal(value) : safe(value)
+    return { plain: label + ' · ' + value, html: safe(label) + ' · ' + html }
+  }
+  const budget = receiptLine(t('budget'), mail.budget)
+  const used = receiptLine(t('spent'), mail.spent)
   // An offline .eml has no reply mailbox. Point back to the player's own chat.
   const reply = mail.source === 'import' ? t('replyEmail') : ''
   const serial = 'Nº ' + mail.serial + ' · ' + shortDate(mail.date, lang)
-  const plain = [serial, greeting, mail.letter, sign, mail.title, t('why'), mail.reason, budget, used,
+  const plain = [serial, greeting, mail.letter, sign, mail.title, t('why'), mail.reason, budget.plain, used.plain,
     t('howTo'), ...mail.instructions.map((v,i) => (i + 1) + '. ' + v), reply].filter(Boolean).join('\n\n')
   const img = (cid: string, alt: string) =>
     '<img width="440" style="display:block;margin:18px auto;width:100%;max-width:440px;border-radius:6px" src="cid:' + cid + '@santa.invalid" alt="' + safe(alt) + '">'
@@ -55,13 +60,13 @@ export function makeEmail(mail: Mail, wrappingJpeg: string, giftJpeg: string) {
     '<div lang="en" translate="no" style="text-align:center;color:#912735;letter-spacing:3px;font:14px Arial">NORTH POLE POST</div>',
     '<p lang="' + labels + '" style="text-align:center;font-size:13px">' + safe(serial) + '</p>',
     img('wrapped', t('wrap')),
-    greeting ? '<p>' + safe(before) + name(mail.recipient) + safe(after) + '</p>' : '',
+    greeting ? '<p>' + safe(before) + literal(mail.recipient) + safe(after) + '</p>' : '',
     '<p dir="auto">' + safe(mail.letter) + '</p>',
-    '<p style="text-align:right;color:#982731">' + (greeting ? safe(t('merry')) + '<br>' : '') + name(mail.sender) + '</p>',
+    '<p style="text-align:right;color:#982731">' + (greeting ? safe(t('merry')) + '<br>' : '') + literal(mail.sender) + '</p>',
     '<h2 dir="auto" style="color:#982731;text-align:center">' + safe(mail.title) + '</h2>',
     img('unwrapped',mail.title),
     '<h3 lang="' + labels + '">' + safe(t('why')) + '</h3><p dir="auto">' + safe(mail.reason) + '</p>',
-    '<p lang="' + labels + '" style="font-size:14px">' + safe(budget) + '<br>' + safe(used) + '</p>',
+    '<p lang="' + labels + '" style="font-size:14px">' + budget.html + '<br>' + used.html + '</p>',
     '<h3 lang="' + labels + '">' + safe(t('howTo')) + '</h3><ol dir="auto">',
     ...mail.instructions.map(step => '<li dir="auto">' + safe(step) + '</li>'),
     '</ol>',
