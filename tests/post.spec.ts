@@ -308,6 +308,117 @@ test('a text-only recipient can paste a fenced AI reply without seeing the gift 
   await expect(page.locator('#screen-title')).toHaveText(gift.title)
 })
 
+test('a reply is opt-in, copies only the reader’s words and stays out of exports and storage', async ({page}) => {
+  const words = 'private-draft-marker · شكراً\nThat pause was my favourite part.'
+  const writes: string[] = []
+  page.on('request', request => {
+    if (request.url().includes('private-draft-marker') || request.postData()?.includes('private-draft-marker')) writes.push(request.url())
+  })
+  await page.addInitScript(() => {
+    let value = ''
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      writeText: async (text: string) => { value = text },
+      readText: async () => value,
+    } })
+  })
+  const reply = page.locator('.reply')
+  const input = reply.locator('textarea')
+  await page.goto('./?import=1&lang=en')
+  await page.locator('.paste-area textarea').fill(JSON.stringify(example))
+  await button(page,'Add to my mailbox').click()
+  await expect(reply).toHaveCount(0)
+  await button(page,'Unwrap my gift').click()
+  await expect(reply.locator('summary')).toHaveText(dictionaries.en.reply)
+  await expect(input).toBeHidden()
+  await reply.locator('summary').click()
+  await expect(input).toHaveAttribute('translate','no')
+  await expect(input).toHaveAttribute('dir','auto')
+  await input.fill('   ')
+  await expect(button(page,dictionaries.en.copyReply)).toBeDisabled()
+  await input.fill(words)
+  await button(page,dictionaries.en.copyReply).click()
+  await expect(reply.locator('button')).toHaveText(dictionaries.en.copied)
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(words)
+  await input.fill(words + '!')
+  await expect(reply.locator('button')).toHaveText(dictionaries.en.copyReply)
+  await layout(page)
+  await button(page,'Gift guide').click()
+  await expect(reply).toBeHidden()
+  await expect(page.locator('.receipt dd')).toHaveText(['500 CNY','112 CNY'])
+  await button(page,'Your letter').click()
+  await expect(input).toHaveValue(words + '!')
+  const backup = (await downloadWith(page,'Back up gift')).toString()
+  expect(backup).not.toContain('private-draft-marker')
+  await button(page,'Save email').click()
+  const message = await simpleParser(await downloadWith(page,'Download email'))
+  for (const version of [message.text, message.html]) {
+    expect(version).toContain(dictionaries.en.replyEmail)
+    expect(version).not.toContain('private-draft-marker')
+  }
+  await button(page,'Back').click()
+  await expect(input).toHaveValue(words + '!')
+  await close(page)
+  await button(page,'My mailbox').click()
+  await page.locator('.letter-row').click()
+  await expect(input).toHaveValue('')
+  await expect(input).toBeHidden()
+  const saved = await page.evaluate(async () => {
+    const entries = JSON.stringify([localStorage,sessionStorage])
+    return new Promise<string>((resolve, reject) => {
+      const open = indexedDB.open('astra-santa-mail-v1')
+      open.onerror = () => reject(open.error)
+      open.onsuccess = () => {
+        const db = open.result
+        const all = db.transaction('letters').objectStore('letters').getAll()
+        all.onsuccess = () => { db.close(); resolve(entries + JSON.stringify(all.result)) }
+        all.onerror = () => reject(all.error)
+      }
+    })
+  })
+  expect(saved).not.toContain('private-draft-marker')
+  expect(page.url()).not.toContain('private-draft-marker')
+  expect(writes).toEqual([])
+})
+
+test('all four languages allow a simpler local gift and manual copying without clipboard access', async ({page}) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {value: undefined}))
+  for (const lang of languageCodes) {
+    const d = dictionaries[lang]
+    await page.goto('./?invite=1&lang=' + lang)
+    const hint = page.locator('#budget-hint')
+    await expect(hint).toHaveText(d.budgetChoice)
+    await button(page,d.limitless).click()
+    await expect(hint).toHaveText(d.budgetInfinite)
+    await button(page,d.custom).click()
+    const amount = page.locator('.custom input')
+    await amount.fill('0')
+    await expect(hint).toHaveText(d.budgetZero)
+    await amount.fill('')
+    await expect(button(page,d.tryLocal)).toBeDisabled()
+    await amount.fill('500')
+    await expect(hint).toHaveText(d.budgetChoice)
+    await page.locator('.add-note summary').click()
+    await button(page,d.connect).click()
+    await page.locator('#note').fill('We used to whistle to each other.')
+    await button(page,d.tryLocal).click()
+    await button(page,d.openGift).click()
+    await expect(page.locator('.wind')).toBeVisible()
+    const reply = page.locator('.reply')
+    await expect(reply.locator('summary')).toHaveText(d.replyLocal)
+    await reply.locator('summary').click()
+    await expect(reply).toContainText(d.replyLocalHelp)
+    const input = reply.locator('textarea')
+    await input.fill('One little song. 🎵')
+    await button(page,d.copyReply).click()
+    await expect(reply.getByRole('status')).toHaveText(d.selectAll)
+    expect(await input.evaluate((el:HTMLTextAreaElement) => el.value.slice(el.selectionStart,el.selectionEnd))).toBe('One little song. 🎵')
+    await layout(page)
+    await button(page,d.details).click()
+    await expect(page.locator('.receipt dd')).toHaveText([/500/,/89/])
+    await layout(page)
+  }
+})
+
 test('the two robins wait for the recipient to start each phrase', async ({page}) => {
   const gift = { ...example, language:'en', title:'A music box for two', art:'token-3' }
   const code = Buffer.from(JSON.stringify(gift),'utf8').toString('base64url')

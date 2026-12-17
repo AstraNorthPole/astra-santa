@@ -35,7 +35,7 @@ body:has(dialog[open]){overflow:hidden}
 .paper-title p,.steps p,.guide-step p,.empty p{color:#5d5858;line-height:1.6;font-size:14px}
 .paper-title p{margin:10px auto 0;max-width:425px;text-wrap:pretty}
 .paper-title .divider{color:#b27c34}
-.pad small,.hint,.letter-row small,.cost,.receipt{font-size:13px;color:var(--muted);line-height:1.5;font-weight:400}
+.pad small,.hint,.letter-row small,.receipt{font-size:13px;color:var(--muted);line-height:1.5;font-weight:400}
 .hint{margin:9px 0}
 .hint.center{margin:0 auto;text-align:center;font-size:12px}
 .pad small{margin-left:4px}
@@ -48,7 +48,7 @@ body:has(dialog[open]){overflow:hidden}
   font-size:15px;min-height:48px;line-height:1.25;font-weight:600;letter-spacing:.01em;padding:11px 19px;
   border:1px solid #992334;border-radius:50px;
 }
-.primary{background:linear-gradient(#b43737,#952033);color:#fff5de;box-shadow:0 3px 8px #84152719,inset 0 0 0 3px #aa2935,inset 0 0 0 4px #fce1b361}
+.primary{background:#952033 linear-gradient(#b43737,#952033);color:#fff5de;box-shadow:0 3px 8px #84152719,inset 0 0 0 3px #aa2935,inset 0 0 0 4px #fce1b361}
 .secondary{border-color:#c2a277;color:#713d2f;background:#fffcf485}
 .overlay button:focus-visible,.overlay summary:focus-visible{outline-offset:2px;outline-color:#196094;outline-width:2px}
 .overlay.dark button:focus-visible{outline-color:#ffdfa8}
@@ -237,11 +237,18 @@ input[disabled]{opacity:.45}
 .sign{text-align:end;margin:14px 5px 0 0;line-height:1.45}
 .signature{font:42px/1.3 Vibes,serif;display:inline-block;color:var(--red);transform:rotate(-6deg);margin:4px 8px 0 0}
 .manual h3{font-size:16px;color:#882b33;margin:0 0 7px}
-.manual p+h3{margin-top:24px}
 .manual ol{margin:10px 0 23px;padding-inline-start:1.4em}
 .manual li{margin-bottom:8px}
 .manual li::marker{font-family:var(--number);font-weight:600;color:var(--red)}
-.manual .receipt{padding:10px 13px;border:1px dashed #d5b886;border-radius:6px;color:#774325;font:14px system-ui}
+.receipt{display:flex;flex-wrap:wrap;gap:12px;padding:12px 14px;border:1px dashed #c6a16c;border-radius:8px;margin:16px 0 22px}
+.receipt div{flex:1 1 105px;min-width:0}
+.receipt dd{margin:3px 0 0;font-size:15px;font-weight:600;color:#773c24;font-variant-numeric:tabular-nums}
+.read .reply{border:0;margin-top:10px}
+.reply summary{width:fit-content;max-width:100%;padding:3px 0}
+.reply summary:hover{color:var(--red)}
+.reply textarea{font-size:16px;min-height:84px}
+.reply textarea::placeholder{color:#71665b}
+.reply .secondary{min-height:44px;font-size:14px;padding:9px 17px}
 .letter-actions{margin-top:auto}
 .letter-actions .form-actions{border-top:1px solid var(--rule);padding-top:19px;margin-top:14px}
 .letter-actions :is(.primary,.secondary){font-size:14px;min-height:44px;padding-inline:12px}
@@ -355,6 +362,7 @@ input[disabled]{opacity:.45}
 @media(max-width:380px){
   .pad{padding-inline:21px}
   .choices button{font-size:12px}
+  .budget-grid button{padding-inline:2px}
   .read article{padding-inline:22px}
   .letterhead{gap:5px}
   .form-actions button{font-size:13px;gap:4px}

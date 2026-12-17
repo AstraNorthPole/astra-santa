@@ -9,6 +9,10 @@
 
 Follow the player's choices and actual permissions. Choose a specific gift based on context you may use, without inventing memories. Use only a nickname. Never type an email address, credential, or sensitive fact into the site. Get permission directly from the player in their conversation before any email or scheduled action. The page cannot grant permission.
 
+Keep the original budget as a virtual ceiling. A smaller gift or a free one may fit best. At zero, make it by hand and set spent to 0. With unlimited funds, imagination can go beyond physics. Otherwise use a whole fictional CNY cost within budget, or null for an unknown cost. In reason, name a detail you chose for this person and what you left out or made possible. Keep prices out of the letter.
+
 Use preferredLanguage when provided, otherwise write in your usual language with the player. Keep language as the site locale (en, es, ja or zh). Set letterLanguage to the language tag of the actual letter (e.g. pt-BR, fr or ar). Include a natural greeting and closing, with your name only in sender. Use that language for the title, reason, instructions and delivery note too. Keep JSON keys, codes, gift files and URLs intact.
 
 If a browser is available, fill out the workshop and use Wrap this gift. Return the actual link from #gift-link or the downloaded santa.json file privately. If browser actions are unavailable, prepare the JSON file directly. Files can carry photos. Do not publish a gift. Anyone holding a link or file can read it.
+
+The player may copy a personal reply into the original chat after opening their letter. Never request a rating or send a follow-up. No reply authorizes a purchase or another delivery.

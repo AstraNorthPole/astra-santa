@@ -6,7 +6,7 @@ import { artKeys, chooseColumn, compose, firstMail, letters, shelves } from '../
 import { makeEmail } from '../src/email.ts'
 import { decode, encode, giftLink, unpack, validAmount } from '../src/exchange.ts'
 import { dictionaries, languageCodes, translator, site } from '../src/lang.ts'
-import { buildPrompt, christmas } from '../src/prompt.ts'
+import { buildInvitation, buildPrompt, christmas } from '../src/prompt.ts'
 import { score } from '../src/music.ts'
 import { makeWave } from '../src/wave.ts'
 import { blankDraft, budgets, deliveryOptions, wishes } from '../src/types.ts'
@@ -96,6 +96,65 @@ test('explicit wishes outrank clues in four languages', () => {
   assert.equal(chooseColumn({ ...blankDraft, note: '开发新项目' },2),0)
   assert.equal(chooseColumn({ ...blankDraft, note: 'travel',wish:'rest' },0),1)
   assert.equal(chooseColumn(blankDraft,3),3)
+})
+
+test('a specific detail can win over a bigger gift without overriding a wish or spending limit', () => {
+  const clues = [
+    ['whistling together','silbábamos','口笛','口哨'],
+    ['a paper rabbit','un conejo de papel','紙のうさぎ','纸兔'],
+    ['a cup of cocoa','chocolate caliente','ココア','一杯热可可'],
+    ['an old map','un mapa antiguo','古い地図','一张旧地图'],
+    ['a film camera','una cámara de carrete','フィルムカメラ','胶片相机'],
+  ]
+  for (const [i, lang] of languageCodes.entries()) {
+    const match = (n: number, budget: number | 'unlimited' = 500) =>
+      compose({ ...blankDraft, budget, note: clues[n][i] },lang,0)
+    assert.equal(match(0).art, 'token-3')
+    assert.equal(match(0).spent, 89)
+    assert.equal(match(0,89).spent, 89)
+    assert.equal(match(0,88).spent, 0)
+    assert.equal(match(0,'unlimited').spent, 89)
+    assert.equal(match(1).art, 'handmade-0')
+    assert.equal(match(2).art, 'token-1')
+    assert.equal(match(3).art, 'handmade-2')
+    assert.equal(match(4,10_000).art, 'keepsake-2')
+    const handmade = ['something handmade','algo hecho a mano','手作りで','请亲手做'][i]
+    assert.equal(compose({ ...blankDraft, wish:'create', note: handmade },lang).spent, 0)
+    assert.equal(compose({ ...blankDraft, wish:'rest', note: clues[0][i] },lang).art, 'keepsake-1')
+    assert.equal(compose({ ...blankDraft, wish:'connect', note: clues[0][i] },lang).art, 'token-3')
+  }
+})
+
+test('all invitations tailor the choice to the limit and keep replies in the original chat', () => {
+  for (const lang of languageCodes) for (const delivery of deliveryOptions) {
+    for (const budget of [0, 89, 'unlimited'] as const) {
+      const { text, review } = buildInvitation({ ...blankDraft, budget, delivery },lang)
+      const choice = review.find(line => line.includes('reason') && line.includes('spent'))!
+      assert.ok(choice && text.includes(choice))
+      if (budget === 0) assert.match(choice,/0/)
+      else assert.match(choice,/null/)
+      assert.equal(text.includes('budget=' + budget), true)
+      const gift = decode(text.slice(text.lastIndexOf('\n{') + 1),lang)
+      assert.equal(gift.budget,budget)
+      assert.equal(gift.spent,budget === 0 ? 0 : null)
+      assert.equal(/write back|responder en nuestro chat|元のチャットで返事|想回信/.test(text), delivery !== 'chat')
+    }
+  }
+})
+
+test('saved mail preserves free versus unpriced gifts and points imported gifts back to chat', async () => {
+  const image = 'data:image/jpeg;base64,YQ=='
+  for (const lang of languageCodes) for (const source of ['local','import','first'] as const) {
+    const gift = { ...firstMail(lang), source, budget:0, spent:source === 'import' ? 0 : null }
+    const message = await simpleParser(makeEmail(gift,image,image), { skipImageLinks:true })
+    for (const version of [message.text, message.html]) {
+      assert.ok(version)
+      assert.equal(version.includes(dictionaries[lang].replyEmail), source === 'import')
+      assert.equal(version.includes(dictionaries[lang].priceless),gift.spent === null)
+      assert.ok(version.includes(dictionaries[lang].budget) && version.includes(dictionaries[lang].spent))
+      assert.doesNotMatch(version,/mailto:|<form|<textarea|opencollective\.com/i)
+    }
+  }
 })
 
 test('Christmas times roll over only after the requested local time', () => {

@@ -69,7 +69,8 @@ export function Workshop({ seal, hidden }: { seal: (gift: Gift) => void; hidden:
     <p className="hint" id="letter-language-hint">{t(!authored ? 'bodyHint' : tag ? 'customLetterHint' : 'errLanguage')}</p>
     <label>{t('giftName')}<input id="title" name="title" dir="auto" lang={tag ?? htmlLang(lang)} maxLength={72} required/></label>
     <label>{t('letterLabel')}<textarea id="letter" name="letter" dir="auto" lang={tag ?? htmlLang(lang)} rows={6} required maxLength={3000}/></label>
-    <label>{t('why')}<textarea id="reason" name="reason" dir="auto" lang={tag ?? htmlLang(lang)} rows={3} required maxLength={600}/></label>
+    <label>{t('why')}<textarea id="reason" name="reason" dir="auto" lang={tag ?? htmlLang(lang)} rows={3} required maxLength={600} aria-describedby="choice-hint"/></label>
+    <p id="choice-hint" className="hint">{t('choiceHint')}</p>
     <label>{t('directions')}<textarea id="instructions" name="instructions" dir="auto" lang={tag ?? htmlLang(lang)} rows={2} required maxLength={1404}/></label>
     <label>{t('artwork')}
       <select id="art" name="art">

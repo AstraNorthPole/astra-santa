@@ -42,6 +42,7 @@
       "pattern": "\\S"
     },
     "budget": {
+      "description": "The player's original virtual limit in CNY. A simpler or free gift may be the best fit.",
       "oneOf": [
         {
           "type": "integer",
@@ -54,6 +55,7 @@
       ]
     },
     "spent": {
+      "description": "Imagined cost within the limit. Use 0 for a free gift and null for an unknown or unpriced gift.",
       "oneOf": [
         {
           "type": "integer",
@@ -78,6 +80,7 @@
       "pattern": "\\S"
     },
     "reason": {
+      "description": "A personal detail you kept and what you left out or made possible for the recipient.",
       "type": "string",
       "minLength": 1,
       "maxLength": 600,

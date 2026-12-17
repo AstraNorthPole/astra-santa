@@ -1,5 +1,5 @@
 import { translator, type Lang } from './lang.ts'
-import { blankDraft, wishes, type Draft, type Gift, type Mail } from './types.ts'
+import { blankDraft, wishes, type Draft, type Gift, type Mail, type Wish } from './types.ts'
 import en from './letters/en.json' with { type: 'json' }
 import es from './letters/es.json' with { type: 'json' }
 import ja from './letters/ja.json' with { type: 'json' }
@@ -32,14 +32,35 @@ export function chooseColumn(draft: Draft, fallback: number) {
   return strongest > 0 ? scores.indexOf(strongest) : fallback
 }
 
+// Specific details can point to a simpler gift. An explicit wish still wins,
+// and a note without a match keeps the original seven budget choices.
+const handmade = /亲手做|手作礼物|别花钱|不要花钱|不花一分钱|手作りで|お金をかけず|\b(make it by hand|something handmade|spend nothing|sin gastar dinero|algo hecho a mano)\b/i
+const details: [Wish, typeof shelves[number]['name'], RegExp][] = [
+  ['create', 'handmade', /纸兔|纸偶|第一句|紙のウサギ|紙のうさぎ|書き出し|\b(paper rabbits?|first (line|sentence)s?|conejos? de papel|primera frase)\b/i],
+  ['create', 'token', /水彩|调色|調色|絵の具|\b(watercolou?rs?|paintbox|palettes?|acuarelas?|paleta de colores)\b/i],
+  ['create', 'keepsake', /钢笔|鋼筆|万年筆|\b(fountain pens?|pluma estilográfica)\b/i],
+  ['rest', 'handmade', /纸星|纸做的星|夜班|紙の星|夜勤|\b(paper stars?|night shifts?|work nights|estrellas? de papel|turno de noche)\b/i],
+  ['rest', 'token', /可可|热巧克力|馬克杯|马克杯|ココア|マグカップ|\b(cocoa|hot chocolate|mugs?|chocolate caliente|tazas?)\b/i],
+  ['rest', 'keepsake', /站台灯|车站灯|窓の明かり|駅灯|\b(station lamp|lit window|ventana iluminada|farol de la estación)\b/i],
+  ['travel', 'handmade', /纸船|折纸船|旧地图|紙の船|古い地図|\b(paper boats?|old maps?|barcos? de papel|mapa antiguo)\b/i],
+  ['travel', 'token', /指南针|罗盘|羅針盤|方位磁針|\b(compass|compasses|brújulas?)\b/i],
+  ['travel', 'keepsake', /胶片|胶卷|フィルムカメラ|\b(film cameras?|roll of film|cámara de carrete)\b/i],
+  ['connect', 'handmade', /相册|纪念册|アルバム|álbum de fotos|\b(photo albums?|scrapbooks?)\b/i],
+  ['connect', 'token', /知更鸟|八音盒|口哨|オルゴール|口笛|コマドリ|\b(robins?|music box|whistl(e|es|ed|ing)|petirrojos?|caja de música|silb(ar|o|ábamos|idos?))\b/i],
+  ['connect', 'keepsake', /黑胶|唱片机|レコード|\b(vinyl|record player|tocadiscos|discos? de vinilo)\b/i],
+]
+
 export function compose(draft: Draft, lang: Lang, fallback = Math.floor(Math.random() * 4)): Gift {
   const { budget } = draft
   const t = translator(lang)
-  const col = chooseColumn(draft, fallback)
-  const row = budget === 'unlimited' ? shelves.at(-1)! : shelves.findLast(s => {
+  const detail = details.find(([wish,,pattern]) => (!draft.wish || draft.wish === wish) && pattern.test(draft.note))
+  const col = detail ? wishes.indexOf(detail[0]) : chooseColumn(draft, fallback)
+  const affordable = shelves.filter(s => {
     const cost = s.cost[col]
-    return cost !== null && cost <= budget
-  })!
+    return budget === 'unlimited' || (cost !== null && cost <= budget)
+  })
+  const preferred = handmade.test(draft.note) ? 'handmade' : detail?.[1]
+  const row = affordable.find(s => s.name === preferred) ?? affordable.at(-1)!
   const art = row.name + '-' + col
   const [title, body, reason, first, second] = letters[lang][art]
   const note = draft.note.trim()

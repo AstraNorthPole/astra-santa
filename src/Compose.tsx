@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { ArrowRight, Check, ChevronDown, ChevronRight, Clock3, Copy, Download, Feather, FileUp, Gift as GiftIcon, ImagePlus, Languages, MailPlus, PenLine, Sparkles, X } from 'lucide-react'
 import { budgets, deliveryOptions, money, wishes, type Budget, type Draft, type Gift } from './types'
 import { maxFileSize, unpack, validAmount } from './exchange'
@@ -15,12 +15,14 @@ interface ComposeProps {
   busy: boolean
 }
 
+const validInput = (value: string) => /^\d{1,10}$/.test(value) && validAmount(Number(value))
+
 export function Compose({ draft, change, post, external, busy }: ComposeProps) {
   const { lang, t } = useLocale()
   const [custom, setCustom] = useState(!budgets.includes(draft.budget))
   const [amount, setAmount] = useState(String(draft.budget === 'unlimited' ? 500 : draft.budget))
   const update = (fields: Partial<Draft>) => change({ ...draft, ...fields })
-  const invalid = custom && (!/^\d{1,10}$/.test(amount) || !validAmount(Number(amount)))
+  const invalid = custom && !validInput(amount)
   const date = christmas(draft.time)
   const scheduled = draft.delivery === 'christmas'
   function choose(budget: Budget) {
@@ -36,14 +38,14 @@ export function Compose({ draft, change, post, external, busy }: ComposeProps) {
       <h2 id="screen-title">{t('compose')}</h2>
       <p>{t('composeHint')}</p>
     </header>
-    <fieldset>
+    <fieldset aria-describedby="budget-hint">
       <legend>{t('budget')} <small>{t('free')}</small></legend>
       <div className="choices budget-grid">
         {budgets.map(budget => <button type="button" key={budget} aria-pressed={!custom && draft.budget === budget}
           onClick={() => choose(budget)}>{money(budget, lang, true)}</button>)}
         <button type="button" aria-pressed={custom} onClick={() => {
           setCustom(true)
-          if (validAmount(Number(amount))) update({ budget: Number(amount) })
+          if (validInput(amount)) update({ budget: Number(amount) })
         }}>{t('custom')}</button>
       </div>
       {custom && <div className="custom">
@@ -51,11 +53,14 @@ export function Compose({ draft, change, post, external, busy }: ComposeProps) {
           onChange={e => {
             const v = e.target.value
             setAmount(v)
-            if (validAmount(Number(v))) update({ budget: Number(v) })
+            if (validInput(v)) update({ budget: Number(v) })
           }}/>
         <span>CNY</span>
         {invalid && <small role="alert">{t('integer')}</small>}
       </div>}
+      <p id="budget-hint" className="hint" aria-live="polite">
+        {!invalid && <span>{t(draft.budget === 0 ? 'budgetZero' : draft.budget === 'unlimited' ? 'budgetInfinite' : 'budgetChoice')}</span>}
+      </p>
     </fieldset>
     <fieldset className="delivery">
       <legend>{t('delivery')}</legend>
@@ -104,27 +109,37 @@ export function Compose({ draft, change, post, external, busy }: ComposeProps) {
   </form>
 }
 
-export function CopyArea({ text, label, button, rows, id }: { text: string; label: string; button: string; rows: number; id: string }) {
+export function CopyButton({ area, text, button, className }: {
+  area: RefObject<HTMLTextAreaElement | null>; text: string; button: string; className: string
+}) {
   const { t } = useLocale()
-  const [status, set] = useState<'idle' | 'copied' | 'select'>('idle')
-  const area = useRef<HTMLTextAreaElement>(null)
+  const [result, set] = useState<{ text: string; status: 'copied'|'select' }>()
+  const status = result?.text === text ? result.status : 'idle'
   async function copy() {
     try {
       await navigator.clipboard.writeText(text)
-      set('copied')
+      set({ text, status: 'copied' })
     } catch {
-      area.current?.focus()
-      area.current?.select()
-      set('select')
+      if (area.current?.value !== text) return
+      area.current.focus()
+      area.current.select()
+      set({ text, status: 'select' })
     }
   }
   return <>
-    <textarea ref={area} id={id} aria-label={label} className="prompt-text notranslate" translate="no" spellCheck={false} rows={rows} readOnly value={text}/>
     {/* Translators can replace bare text nodes. Keep a stable sibling for the changing icon. */}
-    <button className="primary full" onClick={copy}>
+    <button type="button" className={className} onClick={copy} disabled={!text.trim()} aria-live="polite">
       {status === 'copied' ? <Check/> : <Copy/>}<span>{status === 'copied' ? t('copied') : button}</span>
     </button>
     {status === 'select' && <p role="status" className="hint">{t('selectAll')}</p>}
+  </>
+}
+
+export function CopyArea({ text, label, button, rows, id }: { text: string; label: string; button: string; rows: number; id: string }) {
+  const area = useRef<HTMLTextAreaElement>(null)
+  return <>
+    <textarea ref={area} id={id} aria-label={label} className="prompt-text notranslate" translate="no" spellCheck={false} rows={rows} readOnly value={text}/>
+    <CopyButton area={area} text={text} button={button} className="primary full"/>
   </>
 }
 

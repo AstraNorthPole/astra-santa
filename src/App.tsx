@@ -39,6 +39,11 @@ export function App() {
   const [gift, setGift] = useState<Gift>()
   const [box, setBox] = useState(emptyInbox)
   const [draft, setDraft] = useState(blankDraft)
+  // A reply belongs only to this reading, including its photo and export previews.
+  const [reply, setReply] = useState('')
+  useEffect(() => {
+    if (!trail.includes('read')) setReply('')
+  }, [trail])
   const [busy, setBusy] = useState(false)
   const [opening, setOpening] = useState(false)
   const [playingGift, setPlayingGift] = useState(false)
@@ -225,7 +230,8 @@ export function App() {
           </div>}
           {view === 'sealed' && gift && <Sealed gift={gift}/>}
           {view === 'wrapped' && mail && <Wrapped mail={mail} open={open} later={later} opening={opening} shared={shared}/>}
-          {view === 'read' && mail && <Read mail={mail} chosen={box.awards.get(mailYear(mail))} go={go} onPlaying={setPlayingGift}/>}
+          {view === 'read' && mail && <Read mail={mail} chosen={box.awards.get(mailYear(mail))} go={go}
+            onPlaying={setPlayingGift} reply={reply} onReply={setReply}/>}
           {view === 'poster' && mail && <Poster mail={mail}/>}
           {view === 'email' && mail && <Email mail={mail}/>}
           {view === 'photo' && mail && <Photo mail={mail}/>}

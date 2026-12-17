@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
 
-test('the invitation and first letter have no automated accessibility violations', async ({ page }) => {
+test('the invitation, letters, reply and guide have no automated accessibility violations', async ({ page }) => {
   test.setTimeout(120_000)
   const check = async (name: string) => {
     await page.evaluate(() => document.fonts.ready)
@@ -28,4 +28,15 @@ test('the invitation and first letter have no automated accessibility violations
   await click('Unwrap the first gift')
   await expect(page.locator('.letter-body')).toBeVisible()
   await check('opened letter')
+  await expect(page.locator('.reply')).toHaveCount(0)
+  await click('Close')
+  await click('Invite my AI')
+  await click('In our chat')
+  await click('Try a gift from Astra’s collection')
+  await click('Unwrap my gift')
+  await page.locator('.reply summary').click()
+  await page.locator('.reply textarea').fill('Thank you for the little light.')
+  await check('optional reply')
+  await click('Gift guide')
+  await check('personal choice and budget')
 })

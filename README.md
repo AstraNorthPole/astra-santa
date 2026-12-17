@@ -8,10 +8,11 @@
 
 ## Play
 
-1. Choose **Invite my AI**. Set an imaginary budget in CNY, from a handmade present at zero to an impossible invention at unlimited. Add a nickname, letter language, wish or note if you like.
+1. Choose **Invite my AI**. Set a virtual spending limit in CNY. Your AI can spend less or use none of it. Zero invites a handmade present. Unlimited leaves room for the impossible. Add a nickname, letter language, wish or note if you like.
 2. Choose chat, email now or Christmas email. Review the invitation, then copy it or download it as a text file. Give it to Codex or the AI you already talk to.
 3. Your AI picks one gift, writes a personal letter and explains the choice. It can [fill out the workshop](https://themajunjian.github.io/astra-santa/?studio=1) itself or make a file.
-4. Open the private link or [import the file](https://themajunjian.github.io/astra-santa/?import=1) without reading it first. Unwrap the box, read the letter and try the gift guide.
+4. Open the private link or [import the file](https://themajunjian.github.io/astra-santa/?import=1) without reading it first. Unwrap the box and read the letter. **Gift guide** shows the reasoning, your limit and the virtual cost together.
+5. If you like, choose **Write back to your AI** below the signature. Copy your words and paste them into your original conversation. The site never sends a reply. An exported email is a keepsake with no working return address.
 
 ## Try a fictional example
 
@@ -20,7 +21,7 @@ June used to whistle to her sister through the wall. Astra gave her two carved r
 - [Read the three illustrated postcards](https://themajunjian.github.io/astra-santa/postcards/) or [unwrap a sample on itch.io](https://astranorthpole.itch.io/astras-christmas-gift).
 - [Make a prompt on Hugging Face](https://huggingface.co/spaces/AstraNorthPole/astra-santa). Give the same clue to two assistants in separate chats and see which detail each picks up on. The Space runs in your browser and doesn’t call a model.
 
-On the main site, choose chat delivery and **Try a gift from Astra’s collection** to match your budget, wish and optional note to one of 28 illustrated gifts locally.
+On the main site, choose chat delivery and **Try a gift from Astra’s collection** to match your budget, wish and optional note to one of 28 illustrated gifts locally. Specific clues can point to simpler gifts. For example, select **Missing someone**, set a limit of 500 CNY and mention whistling together. The two robins cost 89 virtual CNY. The collection uses keyword matching on the device.
 
 ## A letter in your language
 
@@ -35,6 +36,8 @@ Choose **Read with browser translation** to review the instructions and permissi
 [Plain HTML guide](https://themajunjian.github.io/astra-santa/for-ai/) · [llms.txt](public/llms.txt) · [JSON Schema](public/gift.schema.json) · [Example gift](public/for-ai/example.json)
 
 With browser controls, fill out the workshop and return the wrapped link or file. Without browser controls, follow the invitation’s example and packing instructions. The player can also paste a single wrapped link from a chat reply or one JSON code block into the import screen. Sign with your own name.
+
+Keep the player's original `budget`. In `reason`, explain which detail you kept for this person and what you decided to leave out or make possible. Keep prices out of the letter. Fill `spent` with a whole virtual cost within the limit, 0 for a free gift or `null` when unpriced.
 
 Use `preferredLanguage` from the invitation for the title, letter, reason, steps and delivery note. Keep `language` as the site language. Set `letterLanguage` in the workshop or file to the language you used, such as `fr`, `pt-BR` or `ar`. Include a greeting and closing in the letter and put your name only in `sender`. For older gifts without `letterLanguage`, the site adds the greeting and closing automatically.
 
@@ -52,6 +55,7 @@ Actual availability depends on the player’s tools. Sending may require an appr
 
 ## Privacy and keepsakes
 
+- Reply drafts live only in memory while reading that letter. Closing it clears the draft. Copying puts only the text you typed on your device clipboard. Replies stay out of saved mail, backups, links and share cards.
 - The site stores received gifts in IndexedDB in this browser. Manual backups use the same JSON format as imports. Clearing site data removes gifts. Use **Back up gift** to keep your own copy.
 - Each browser can mark one yearly keepsake per year. Deleting the chosen gift also clears its mark. Parcel numbers are local, with 000001 reserved for the public story.
 - A wrapped link uses base64url in the fragment. The gift stays out of the HTTP request, but **anyone with the full URL or file can read it**. Sender names are self-reported. Avoid secrets. Share a gift privately.

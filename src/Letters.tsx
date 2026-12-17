@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Archive, ArrowRight, ArrowUpRight, Award, BookOpen, Check, ChevronRight, Download, Expand, Feather, Gift as GiftIcon, Heart, Mail as Envelope, MailOpen, MailPlus, Share2, Sparkles, Stamp, Trash2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Archive, ArrowRight, ArrowUpRight, Award, BookOpen, Check, ChevronDown, ChevronRight, Download, Expand, Feather, Gift as GiftIcon, Heart, Mail as Envelope, MailOpen, MailPlus, Share2, Sparkles, Stamp, Trash2 } from 'lucide-react'
+import { CopyButton } from './Compose'
 import { makeEmail } from './email'
 import { contentLang, dictionaries, translator, useLocale, type Lang } from './lang'
 import type { Snapshot } from './mailbox'
@@ -99,13 +100,16 @@ function MusicBox({ onPlaying }: { onPlaying: (playing: boolean) => void }) {
 }
 
 type ReadActions = 'poster' | 'email' | 'award' | 'photo' | 'write'
-export function Read({ mail, chosen, go, onPlaying }: {
+export function Read({ mail, chosen, go, onPlaying, reply, onReply }: {
   mail: Mail; chosen?: string; go: (view: ReadActions) => void; onPlaying: (playing: boolean) => void
+  reply: string; onReply: (value: string) => void
 }) {
   const { lang,t } = useLocale()
   const inside = translator(mail.language)
   const written = contentLang(mail)
   const [details, show] = useState(false)
+  const replyArea = useRef<HTMLTextAreaElement>(null)
+  const replyTitle = t(mail.source === 'local' ? 'replyLocal' : 'reply')
   const year = mailYear(mail)
   const img = useMemo(() => giftPicture(mail), [mail])
   const first = mail.source === 'first'
@@ -120,7 +124,6 @@ export function Read({ mail, chosen, go, onPlaying }: {
         <div className="print-info" translate="no"><Star/> Nº {mail.serial} <Star/></div>
       </div>
       <h2 id="screen-title" lang={written} dir="auto">{mail.title}</h2>
-      <p className="cost">{t('budget')} · {money(mail.budget, lang)}</p>
       {mail.art === 'token-3' && !mail.photo && <MusicBox onPlaying={onPlaying}/>}
       {first ? <button className="text-btn" onClick={() => go('write')}><Sparkles/>{t('tryMe')}<ChevronRight/></button>
         : chosen ? <p className="annual"><Award/>{chosen === mail.id ? t('year',year) : t('chosen',year)}</p>
@@ -134,9 +137,12 @@ export function Read({ mail, chosen, go, onPlaying }: {
       </div>
       {details ? <div className="manual">
         <h3>{t('why')}</h3><p lang={written} dir="auto">{mail.reason}</p>
+        <dl className="receipt">
+          <div><dt>{t('budget')}</dt><dd>{money(mail.budget, lang)}</dd></div>
+          <div><dt>{t('spent')}</dt><dd>{mail.spent === null ? t('priceless') : money(mail.spent,lang)}</dd></div>
+        </dl>
         <h3>{t('howTo')}</h3>
         <ol lang={written} dir="auto">{mail.instructions.map((v,i) => <li key={i} dir="auto">{v}</li>)}</ol>
-        <p className="receipt">{t('spent')} · {mail.spent === null ? t('priceless') : money(mail.spent,lang)}</p>
       </div> : <div className="letter-body" lang={written} dir="auto" translate="yes">
         {!mail.letterLanguage && <p className="salutation">{withName(mail.language, 'dear', mail.recipient)}</p>}
         <p>{mail.letter}</p>
@@ -144,6 +150,14 @@ export function Read({ mail, chosen, go, onPlaying }: {
           <bdi translate="no" className={mail.sender === 'Astra' ? 'signature' : ''}>{mail.sender}</bdi>
         </div>
       </div>}
+      {!first && <details className="add-note reply" hidden={details} open={reply ? true : undefined}>
+        <summary><Feather/><span>{replyTitle}</span><ChevronDown/></summary>
+        <textarea ref={replyArea} aria-label={replyTitle} aria-describedby="reply-help" dir="auto" rows={3}
+          spellCheck={false} autoComplete="off" translate="no" className="notranslate" placeholder={t('replyPlaceholder')}
+          value={reply} onChange={e => onReply(e.target.value)}/>
+        <p id="reply-help" className="hint">{t(mail.source === 'local' ? 'replyLocalHelp' : 'replyHelp')}</p>
+        <CopyButton area={replyArea} text={reply} button={t('copyReply')} className="secondary"/>
+      </details>}
       <footer className="letter-actions">
         <div className="form-actions">
           <button className="primary" onClick={() => go('poster')}><Share2/>{t('share')}</button>

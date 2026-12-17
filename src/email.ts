@@ -42,9 +42,11 @@ export function makeEmail(mail: Mail, wrappingJpeg: string, giftJpeg: string) {
   const [before, after] = dictionaries[lang].dear.split('{0}')
   const budget = t('budget') + ' · ' + money(mail.budget, lang)
   const used = t('spent') + ' · ' + (mail.spent === null ? t('priceless') : money(mail.spent, lang))
+  // An offline .eml has no reply mailbox. Point back to the player's own chat.
+  const reply = mail.source === 'import' ? t('replyEmail') : ''
   const serial = 'Nº ' + mail.serial + ' · ' + shortDate(mail.date, lang)
-  const plain = [serial, greeting, mail.letter, sign, mail.title, t('why'), mail.reason, t('howTo'),
-    ...mail.instructions.map((v,i) => (i + 1) + '. ' + v), budget, used].filter(Boolean).join('\n\n')
+  const plain = [serial, greeting, mail.letter, sign, mail.title, t('why'), mail.reason, budget, used,
+    t('howTo'), ...mail.instructions.map((v,i) => (i + 1) + '. ' + v), reply].filter(Boolean).join('\n\n')
   const img = (cid: string, alt: string) =>
     '<img width="440" style="display:block;margin:18px auto;width:100%;max-width:440px;border-radius:6px" src="cid:' + cid + '@santa.invalid" alt="' + safe(alt) + '">'
   const html = [
@@ -59,9 +61,11 @@ export function makeEmail(mail: Mail, wrappingJpeg: string, giftJpeg: string) {
     '<h2 dir="auto" style="color:#982731;text-align:center">' + safe(mail.title) + '</h2>',
     img('unwrapped',mail.title),
     '<h3 lang="' + labels + '">' + safe(t('why')) + '</h3><p dir="auto">' + safe(mail.reason) + '</p>',
+    '<p lang="' + labels + '" style="font-size:14px">' + safe(budget) + '<br>' + safe(used) + '</p>',
     '<h3 lang="' + labels + '">' + safe(t('howTo')) + '</h3><ol dir="auto">',
     ...mail.instructions.map(step => '<li dir="auto">' + safe(step) + '</li>'),
-    '</ol><p lang="' + labels + '" style="font-size:13px;text-align:center">' + safe(budget) + '<br>' + safe(used) + '</p>',
+    '</ol>',
+    reply ? '<p lang="' + labels + '" style="font-size:14px;color:#754330">' + safe(reply) + '</p>' : '',
     '</div></body></html>',
   ].join('')
   const part = (id: string, data: string) => {
