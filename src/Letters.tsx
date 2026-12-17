@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Archive, ArrowRight, ArrowUpRight, Award, BookOpen, Check, ChevronDown, ChevronRight, Download, Expand, Feather, Gift as GiftIcon, Heart, Mail as Envelope, MailOpen, MailPlus, Share2, Sparkles, Stamp, Trash2 } from 'lucide-react'
 import { CopyButton } from './Compose'
 import { makeEmail } from './email'
 import { contentLang, dictionaries, translator, useLocale, type Lang } from './lang'
 import type { Snapshot } from './mailbox'
 import { useRobins } from './music'
-import { asJpeg, giftPicture, postcard, saveBlob, wrappedPicture } from './pictures'
+import { asJpeg, giftPicture, saveBlob, wrappedPicture } from './pictures'
 import { Divider, Insignia, Star, Starlight } from './Scene'
 import { downloadGift } from './Studio'
 import { tipCheckout, tipsEnabled } from './tips'
@@ -196,34 +196,6 @@ export function Photo({ mail }: { mail: Mail }) {
       <button className="primary" onClick={download}><Download/>{t('saveImage')}</button>
     </div>
     {fail && <p role="alert">{t('errExport')}</p>}
-  </section>
-}
-
-export function Poster({ mail }: { mail: Mail }) {
-  const { t,lang } = useLocale()
-  const [poster,set] = useState<{ src: string; file: File }>()
-  const [fail,setFail] = useState(false)
-  useEffect(() => {
-    let live = true
-    postcard(mail,lang).then(async src => {
-      const blob = await (await fetch(src)).blob()
-      if (live) set({ src, file: new File([blob], 'Christmas-' + mail.serial + '.png', { type: 'image/png' }) })
-    }).catch(() => { if (live) setFail(true) })
-    return () => { live = false }
-  }, [mail,lang])
-  async function share() {
-    try { if (poster) await navigator.share({ files: [poster.file], title: t('title') }) }
-    catch (err) { if (!(err instanceof DOMException && err.name === 'AbortError')) setFail(true) }
-  }
-  return <section className="pad preview">
-    <h2 id="screen-title">{t('poster')}</h2>
-    {poster ? <img src={poster.src} alt={t('poster')}/> : !fail && <p role="status">{t('loading')}</p>}
-    <p className="hint">{t('posterNotice')}</p>
-    <div className="form-actions">
-      <button className="primary" disabled={!poster} onClick={() => poster && saveBlob(poster.file,poster.file.name)}><Download/>{t('saveImage')}</button>
-      {poster && navigator.canShare?.({ files: [poster.file] }) && <button onClick={share} className="secondary"><Share2/>{t('systemShare')}</button>}
-    </div>
-    {fail && <p className="error" role="alert">{t('errExport')}</p>}
   </section>
 }
 

@@ -4,7 +4,8 @@ import { compose, firstMail } from './catalog'
 import { Compose, Guide, Import, Prompt } from './Compose'
 import { unpack } from './exchange'
 import { htmlLang, initialLang, Locale, translator, type Lang } from './lang'
-import { Confirm, Email, Inbox, Photo, Poster, Read, Wrapped } from './Letters'
+import { Confirm, Email, Inbox, Photo, Read, Wrapped } from './Letters'
+import { Poster } from './Poster'
 import { award, emptyInbox, openMail, post, readAll, removeMail } from './mailbox'
 import { Scene } from './Scene'
 import { Sealed, Workshop } from './Studio'
@@ -236,7 +237,7 @@ export function App() {
           {view === 'wrapped' && mail && <Wrapped mail={mail} open={open} later={later} opening={opening} shared={shared}/>}
           {view === 'read' && mail && <Read mail={mail} chosen={box.awards.get(mailYear(mail))} go={go}
             onPlaying={setPlayingGift} reply={reply} onReply={setReply}/>}
-          {view === 'poster' && mail && <Poster mail={mail}/>}
+          {view === 'poster' && mail && <Poster key={mail.id} mail={mail}/>}
           {view === 'email' && mail && <Email mail={mail}/>}
           {view === 'photo' && mail && <Photo mail={mail}/>}
           {(view === 'delete' || view === 'award') && mail && <Confirm mail={mail} mode={view} yes={confirm} no={back}/>}

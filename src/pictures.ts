@@ -1,6 +1,7 @@
 import { encode as qr } from 'uqr'
 import { maxFileSize } from './exchange'
 import { site, translator, type Lang } from './lang'
+import type { PublicCard } from './sharing'
 import { asset, type Gift } from './types'
 
 const cream = '#ffefcd'
@@ -86,22 +87,28 @@ function border(ctx: CanvasRenderingContext2D, inset: number) {
 
 function fit(ctx: CanvasRenderingContext2D, value: string, width: number, y: number, max: number, lang: Lang) {
   const family = lang === 'en' || lang === 'es' ? 'Cormorant, Georgia, serif' : '"Songti SC","Yu Mincho","SimSun",serif'
-  let size = max
-  const token = (value.includes(' ') && !/[\u3000-\u9fff]/.test(value)) ? value.split(' ') : Array.from(value)
-  const glue = token.join('') === value ? '' : ' '
-  let lines: string[]
-  do {
-    ctx.font = '600 ' + size + 'px ' + family
-    lines = ['']
-    for (const word of token) {
-      const last = lines.length - 1
-      const next = [lines[last], word].filter(Boolean).join(glue)
-      if (lines[last] && ctx.measureText(next).width > width) lines.push(word)
-      else lines[last] = next
+  ctx.font = '600 ' + max + 'px ' + family
+  const measure = (line: string) => ctx.measureText(line).width
+  let widest = measure(value)
+  let lines = [value]
+  // First try a slightly smaller single line. Otherwise balance two lines
+  // at a natural word boundary, including in scripts without spaces.
+  if (widest > width * 1.26) {
+    const cuts = typeof Intl.Segmenter === 'function'
+      ? Array.from(new Intl.Segmenter(lang, { granularity: 'word' }).segment(value), token => token.index)
+      : Array.from(value.matchAll(/\s+/g), match => match.index)
+    for (const cut of cuts) {
+      const left = value.slice(0,cut).trimEnd(), right = value.slice(cut).trimStart()
+      if (!left || !right || /^[,.:!?…、。！？」』ー’]/.test(right)) continue
+      const longest = Math.max(measure(left), measure(right))
+      if (longest < widest) {
+        widest = longest
+        lines = [left,right]
+      }
     }
-    if (lines.length <= 2 && lines.every(line => ctx.measureText(line).width <= width)) break
-    size -= 2
-  } while (size >= 26)
+  }
+  const size = Math.max(26, Math.floor(max * Math.min(lines.length > 1 ? .89 : 1, width / widest)))
+  ctx.font = '600 ' + size + 'px ' + family
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   lines.forEach((line, i) => ctx.fillText(line, ctx.canvas.width / 2, y + (i - (lines.length - 1) / 2) * size * 1.08, width))
@@ -148,12 +155,14 @@ export async function asJpeg(url: string) {
   return ctx.canvas.toDataURL('image/jpeg', .9)
 }
 
-export async function postcard(gift: Gift, lang: Lang) {
-  const t = translator(lang)
-  await document.fonts.ready
-  const img = await imageReady(giftPicture(gift))
+export async function postcard(card: PublicCard) {
+  const t = translator(card.lang)
+  const [img] = await Promise.all([imageReady(card.picture), document.fonts.load('600 37px Cormorant'), document.fonts.ready])
   const ctx = paper(1080, 1440)
-  ctx.fillStyle = night
+  const wash = ctx.createRadialGradient(540,400,130,540,400,1000)
+  wash.addColorStop(0, '#244573')
+  wash.addColorStop(1, '#081731')
+  ctx.fillStyle = wash
   ctx.fillRect(0,0,1080,1440)
   ctx.fillStyle = cream
   ctx.textAlign = 'center'
@@ -163,38 +172,49 @@ export async function postcard(gift: Gift, lang: Lang) {
   star(ctx,219,91,21)
   star(ctx,861,91,21)
   const w = img.naturalWidth, h = img.naturalHeight
-  const scale = Math.min(940 / w, 840 / h)
+  const height = card.budget ? 756 : 810
+  const scale = Math.min(924 / w, height / h)
   const dw = Math.round(scale * w), dh = Math.round(scale * h)
-  const x = Math.round((1080 - dw) / 2), y = 148 + Math.round((840 - dh) / 2)
+  const x = Math.round((1080 - dw) / 2), y = 148 + Math.round((height - dh) / 2)
   ctx.drawImage(img, x, y, dw, dh)
   ctx.strokeStyle = gold
   ctx.lineWidth = 2
   ctx.strokeRect(x - 8, y - 8, dw + 16, dh + 16)
   ctx.fillStyle = gold
-  ctx.font = '36px system-ui, sans-serif'
-  ctx.fillText(t('posterMain'), 540, 1056)
+  for (const px of [x - 8, x + dw + 8]) for (const py of [y - 8, y + dh + 8]) star(ctx, px, py, 12)
+  ctx.font = '500 37px system-ui, sans-serif'
+  const offset = card.budget ? 62 : 0
+  ctx.fillText(card.heading, 540, 1030 - offset, 900)
   ctx.fillStyle = cream
-  fit(ctx, gift.title, 910, 1147, 78, gift.language)
+  fit(ctx, card.name, 910, 1126 - offset, 78, card.lang)
+  if (card.budget) {
+    ctx.font = '500 32px system-ui, sans-serif'
+    ctx.fillStyle = gold
+    ctx.fillText(card.budget, 540, 1174, 910)
+  }
   ctx.strokeStyle = '#e8c78f82'
   ctx.beginPath()
-  ctx.moveTo(85,1242)
-  ctx.lineTo(995,1242)
+  ctx.moveTo(78,1216)
+  ctx.lineTo(1002,1216)
   ctx.stroke()
   ctx.textAlign = 'left'
   ctx.fillStyle = cream
-  ctx.font = '600 34px system-ui, sans-serif'
-  ctx.fillText(t('posterQuestion'), 94, 1301, 735)
+  ctx.font = '600 38px system-ui, sans-serif'
+  ctx.fillText(t('posterQuestion'), 82, 1283, 690)
   ctx.fillStyle = gold
-  ctx.font = '600 30px Cormorant, Georgia, serif'
-  ctx.fillText('ASTRA   ·   CHRISTMAS POST', 94, 1356)
+  ctx.font = '600 32px Cormorant, Georgia, serif'
+  ctx.fillText('ASTRA’S CHRISTMAS GIFT', 82, 1345)
   const code = qr(site, { ecc: 'M', border: 4 })
-  const side = Math.floor(155 / code.size), size = side * code.size
+  const side = Math.floor(177 / code.size), size = side * code.size
+  const qx = 911 - Math.floor(size/2), qy = 1312 - Math.floor(size/2)
   ctx.fillStyle = '#fff7e4'
-  ctx.fillRect(912 - Math.floor(size/2), 1325 - Math.floor(size/2), size, size)
+  ctx.fillRect(qx, qy, size, size)
   ctx.fillStyle = night
   code.data.forEach((row, j) => row.forEach((on, i) => {
-    if (on) ctx.fillRect(912 - Math.floor(size/2) + i * side, 1325 - Math.floor(size/2) + j * side, side, side)
+    if (on) ctx.fillRect(qx + i * side, qy + j * side, side, side)
   }))
   border(ctx, 32)
-  return ctx.canvas.toDataURL('image/png')
+  return new Promise<Blob>((resolve,reject) => {
+    ctx.canvas.toBlob(blob => blob ? resolve(blob) : reject(Error(t('errExport'))), 'image/png')
+  })
 }

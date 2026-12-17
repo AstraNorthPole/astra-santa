@@ -55,13 +55,20 @@ Actual availability depends on the player’s tools. Sending may require an appr
 
 **Save email** downloads a readable MIME message with the letter and two embedded pictures. No email is sent by this button.
 
+## Share a gift after opening it
+
+Choose **Share card** under the letter. A preview shows the image and the exact social caption. Enter a short public name, such as **A music box for two**. For an imported gift, the original title, photo and virtual budget stay hidden unless you choose to include them. Removing a selection updates the preview and closing the card clears your choices.
+
+- Check any name or photo you choose for identifying details. The card and caption leave out the letter, selection reason, reply, instructions, cost, sender and recipient fields, mailbox number and private gift link.
+- **Save image** downloads a 1080 × 1440 PNG. Its QR code opens the public homepage. **Copy caption and link** includes the invitation in your interface language, so friends can set their own budget and invite their own AI.
+- Supported devices can also open the system share sheet. The page creates the image locally and never posts automatically. Keep the original gift file, email and wrapped link private.
+
 ## Privacy and keepsakes
 
 - Reply drafts live only in memory while reading that letter. Closing it clears the draft. Copying puts only the text you typed on your device clipboard. Replies stay out of saved mail, backups, links and share cards.
 - The site stores received gifts in IndexedDB in this browser. Manual backups use the same JSON format as imports. Clearing site data removes gifts. Use **Back up gift** to keep your own copy.
 - Each browser can mark one yearly keepsake per year. Deleting the chosen gift also clears its mark. Parcel numbers are local, with 000001 reserved for the public story.
 - A wrapped link uses base64url in the fragment. The gift stays out of the HTTP request, but **anyone with the full URL or file can read it**. Sender names are self-reported. Avoid secrets. Share a gift privately.
-- The 1080 × 1440 share card includes the image, title and a QR code to the public homepage. Check the image and title before sharing. The private letter and recipient field stay out of the card.
 - All fonts, illustrations and sounds are served or synthesized locally. The site has no third-party analytics. The hosting provider still receives ordinary page and asset requests.
 
 ## Optional project support

@@ -39,4 +39,7 @@ test('the invitation, letters, reply and guide have no automated accessibility v
   await check('optional reply')
   await click('Gift guide')
   await check('personal choice and budget')
+  await click('Share card')
+  await expect(page.locator('.card-preview img')).toBeVisible()
+  await check('share card and caption')
 })
