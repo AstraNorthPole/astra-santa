@@ -165,8 +165,9 @@ export function Read({ mail, chosen, go, onPlaying, reply, onReply }: {
         </div>
         <button onClick={() => downloadGift(mail)} className="text-btn center"><Archive/>{t('backup')}</button>
         {showTips && !details && <div className="post-support">
+          <p id="tip-purpose">{t('tipPurpose')}</p>
           <a href={tipCheckout} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-            aria-describedby="tip-note" aria-label={t('tipLabel')}>
+            aria-describedby="tip-purpose tip-note" aria-label={t('tipLabel')}>
             <Stamp aria-hidden="true"/>{t('tip')}<ArrowUpRight aria-hidden="true"/>
           </a>
           <p id="tip-note">{t('tipNote')}</p>

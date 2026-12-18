@@ -258,16 +258,17 @@ input[disabled]{opacity:.45}
 .letter-actions :is(.primary,.secondary){font-size:14px;min-height:44px;padding-inline:12px}
 .letter-actions .text-btn{font-size:13px;color:#765433;margin-top:4px}
 .post-support{
-  margin-top:8px;padding-top:5px;text-align:center;border-top:1px dashed #d7bf97;
+  margin-top:10px;padding-top:16px;text-align:center;border-top:1px dashed #d7bf97;
   text-wrap:balance;
 }
+#tip-purpose{font-size:14px;line-height:1.65;text-align:start;text-wrap:pretty;color:#564338}
 .post-support a{
   display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;
   color:#872e39;font-size:14px;line-height:1.45;font-weight:600;text-decoration:none;
 }
 .post-support a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:4px}
 .post-support a:focus-visible{outline:2px solid #196094;outline-offset:2px}
-.post-support p{font-size:12px;line-height:1.5;color:var(--muted);margin-top:-2px}
+#tip-note{font-size:12px;line-height:1.5;color:var(--muted);margin-top:-2px;word-break:keep-all}
 .overlay.is-photo{width:min(800px,calc(100vw - 30px))}
 .picture-view{text-align:center}
 .picture-view img{width:100%;max-height:calc(var(--max-h) - 180px);object-fit:contain}

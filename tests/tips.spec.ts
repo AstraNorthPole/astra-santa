@@ -29,10 +29,13 @@ test('only an opened letter can offer voluntary one-time support', async ({ page
     await button(d.openStory).click()
     await expect(page.locator('.letter-body')).toBeVisible()
     await expect(links).toHaveCount(enabled ? 1 : 0)
+    await expect(page.locator('.post-support')).toHaveCount(enabled ? 1 : 0)
     if (enabled) {
+      await expect(page.locator('#tip-purpose')).toHaveText(d.tipPurpose)
+      await expect(page.locator('#tip-note')).toHaveText(d.tipNote)
       await expect(links).toHaveText(d.tip)
       await expect(links).toHaveAccessibleName(d.tipLabel)
-      await expect(links).toHaveAccessibleDescription(d.tipNote)
+      await expect(links).toHaveAccessibleDescription(`${d.tipPurpose} ${d.tipNote}`)
       await expect(links).toHaveAttribute('href', checkout)
       await expect(links).toHaveAttribute('target', '_blank')
       await expect(links).toHaveAttribute('rel', 'noopener noreferrer')
@@ -43,6 +46,7 @@ test('only an opened letter can offer voluntary one-time support', async ({ page
     await button(d.details).click()
     await expect(page.locator('.receipt')).toBeVisible()
     await expect(links).toHaveCount(0)
+    await expect(page.locator('.post-support')).toHaveCount(0)
     await button(d.close).click()
   }
   expect(requests).toEqual([])
